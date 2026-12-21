@@ -1,0 +1,9 @@
+{
+  // Servizio dati di Coach: Cloudflare lo legge da GitHub e lo pubblica da solo.
+  "name": "coach-dati",
+  "main": "strumenti/dati-worker.js",
+  "compatibility_date": "2025-01-01",
+  "workers_dev": true,
+  "kv_namespaces": [{ "binding": "DATI", "id": "DA_INSERIRE" }]
+  // La CHIAVE si inserisce nel pannello Cloudflare come "Segreto"
+}

@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Il mio coach</title>
+<meta name="claude:search" content="Web app personale di allenamento: allenamento del giorno guidato con timer e voce, routine per il collo, cardio progressivo, automassaggio linfatico guidato, controllo della tecnica con la fotocamera e diario dei progressi con grafici. Stile pulito verde acqua e corallo, a schede grandi come un'app per iPhone.">
+<meta name="theme-color" content="#0f6e68">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Coach">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f4f7f6;--card:#fff;--ink:#16211f;--soft:#5b6b68;--line:#dfe7e5;--teal:#0f6e68;--teal2:#e3f2f0;--coral:#ff6b4a;--coral2:#ffeae5;--ok:#2f8f4e;--warn:#c9821b;--stop:#c8372d}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,-apple-system,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(env(safe-area-inset-bottom) + 24px) env(safe-area-inset-left)}
+h1,h2,h3{line-height:1.1;margin:0}
+h1{font-size:30px;font-weight:800}h2{font-size:22px;font-weight:800}h3{font-size:17px;font-weight:700}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:10px 16px;font-weight:700;background:var(--teal);color:#fff}
+button.sec{background:var(--teal2);color:var(--teal)}button.ghost{background:transparent;color:var(--teal);padding:8px 10px}
+button.co{background:var(--coral);color:#fff}button:disabled{opacity:.45}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+input,select,textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;min-height:44px}
+label{display:block;font-weight:600;font-size:14px;color:var(--soft);margin:10px 0 4px}
+.wrap{max-width:720px;margin:0 auto;padding:12px 16px}
+.card{background:var(--card);border-radius:20px;padding:16px;margin:12px 0;box-shadow:0 1px 0 var(--line)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1 1 140px}
+.muted{color:var(--soft);font-size:14px}
+.pill{display:inline-block;background:var(--teal2);color:var(--teal);border-radius:99px;padding:3px 10px;font-size:13px;font-weight:700}
+.pill.co{background:var(--coral2);color:#b23a1f}
+.alert{border-radius:16px;padding:12px 14px;margin:10px 0;font-weight:600}
+.alert.stop{background:#fde7e5;color:var(--stop)}.alert.warn{background:#fff3df;color:#7a4c06}.alert.ok{background:#e4f4ea;color:#1d5f33}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--teal);color:#fff;padding:18px 16px 26px;border-radius:0 0 28px 28px}
+.top .wrap{padding:0 16px}
+.top .muted{color:#cfe9e5}
+.back{background:rgba(255,255,255,.16);color:#fff;min-height:40px;padding:6px 14px;margin-bottom:10px}
+.today{background:#fff;color:var(--ink);border-radius:22px;padding:16px;margin-top:14px}
+.today h2{color:var(--teal)}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:6px}
+.tile{background:#fff;color:var(--ink);text-align:left;border-radius:20px;padding:16px;min-height:104px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 1px 0 var(--line)}
+.tile b{font-size:17px}.tile span{font-size:13px;color:var(--soft);font-weight:500}
+.tile svg{width:30px;height:30px;color:var(--teal)}
+.tile.hi{background:var(--coral);color:#fff}.tile.hi span{color:#ffe1d9}.tile.hi svg{color:#fff}
+</style>
+<header class="top"><div class="wrap">
+  <button class="back" id="btnBack" hidden>‹ Home</button>
+  <div class="row" style="align-items:flex-end">
+    <div style="flex:3 1 200px"><div class="muted" id="hdrDate"></div><h1 id="hdrTitle">Il mio coach</h1></div>
+    <div style="flex:0 0 auto;text-align:right"><span class="pill co" id="hdrPhase"></span></div>
+  </div>
+</div></header>
+
+<main class="wrap" id="app"></main>
+
+<style>
+.ex{border-top:1px solid var(--line);padding:12px 0}.ex:first-child{border-top:0}
+.ex .row{flex-wrap:nowrap}.ex .row>*{flex:1 1 auto}.ex .n{flex:0 0 auto;font-weight:800;color:var(--teal)}
+.fig{background:var(--teal2);border-radius:16px;aspect-ratio:16/9;display:grid;place-items:center;overflow:hidden;color:var(--teal);font-weight:700;text-align:center;padding:10px}
+.fig img{width:100%;height:100%;object-fit:contain;background:#fff}
+.big{font-size:64px;font-weight:800;line-height:1;text-align:center;color:var(--teal);font-variant-numeric:tabular-nums}
+.bar{height:10px;background:var(--line);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--coral);border-radius:99px}
+ul.cl{padding-left:20px;margin:6px 0}ul.cl li{margin:2px 0}
+.scale{display:flex;gap:6px}.scale button{flex:1;padding:8px 0;min-width:0;background:var(--teal2);color:var(--teal)}
+.scale button.on{background:var(--teal);color:#fff}
+.chat{white-space:pre-wrap;background:#f7faf9;border:1.5px dashed var(--line);border-radius:14px;padding:12px;font-size:14px;max-height:260px;overflow:auto}
+video,canvas.pose{width:100%;border-radius:16px;background:#000;display:block}
+.camwrap{position:relative}.camwrap canvas{position:absolute;inset:0;width:100%;height:100%}
+.cue{font-size:22px;font-weight:800;text-align:center;padding:12px;border-radius:16px;background:var(--teal2);color:var(--teal);margin-top:10px}
+.cue.bad{background:var(--coral2);color:#b23a1f}
+svg.chart{width:100%;height:180px;display:block}
+.photos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.photos img{width:100%;border-radius:12px;aspect-ratio:3/4;object-fit:cover}
+</style>
+
+<script>
+{
+/* ============ DATI DAL PROGRAMMA ============ */
+const EX={
+chin:{n:"Chin tuck da supina",g:"Cervicale",v:[
+ {t:"Corpo libero",tag:"Niente dolore",m:"Flessori profondi, lungo del collo",s:["Supina, ginocchia piegate.","Doppio mento: la nuca scivola sul letto.","Tieni 10 secondi respirando.","10 ripetizioni."],e:["Alzare la testa.","Trattenere il fiato.","Stringere i denti."]},
+ {t:"Con asciugamano",tag:"Forza 20-30%",m:"Flessori profondi, lungo del collo",s:["Asciugamano arrotolato sotto il collo.","Doppio mento, schiaccia piano l'asciugamano.","Tieni 10 secondi, rilascia lenta.","10 ripetizioni."],e:["Spingere forte.","Alzare le spalle.","Mento sul petto."]}]},
+retr:{n:"Retrazione al muro",g:"Cervicale",v:[
+ {t:"Corpo libero",tag:"Spalle basse",m:"Flessori profondi, romboidi, trapezio medio",s:["Schiena al muro, talloni a 10 cm.","Doppio mento: la nuca va verso il muro.","Scapole indietro e in basso.","Tieni 5 secondi, 10 volte."],e:["Guardare in alto.","Inarcare la schiena.","Alzare le spalle."]},
+ {t:"Con elastico",tag:"Collo lungo",m:"Romboidi, trapezio medio, deltoide posteriore",s:["Elastico leggero alla porta, altezza petto.","Tira i gomiti indietro vicino ai fianchi.","Insieme fai il doppio mento.","10 ripetizioni lente."],e:["Testa in avanti.","Tirare con i polsi.","Inarcare la schiena."]}]},
+isoest:{n:"Isometria in estensione",g:"Cervicale",v:[
+ {t:"Con asciugamano",tag:"Testa ferma",m:"Estensori del collo, semispinale, splenio",s:["Seduta dritta, asciugamano dietro la nuca.","Doppio mento leggero.","Spingi la nuca indietro, le mani resistono.","Tieni 5-10 secondi, 5-10 volte."],e:["Muovere la testa.","Guardare in alto.","Spingere al massimo."]},
+ {t:"Con elastico",tag:"Forza 30%",m:"Estensori del collo, semispinale, splenio",s:["Elastico dietro la nuca, capi in mano davanti.","Spingi piano le mani in avanti.","Il collo resiste e resta dritto.","Tieni 5-10 secondi, 5-10 volte."],e:["Testa che va avanti.","Elastico troppo duro.","Spalle alte."]}]},
+isomano:{n:"Isometrie con la mano",g:"Cervicale",v:[
+ {t:"Avanti e indietro",tag:"Niente movimento",m:"Flessori ed estensori del collo",s:["Seduta dritta, collo neutro.","Mano sulla fronte: spingi avanti, la mano resiste.","Mani dietro la nuca: spingi indietro.","5 volte 5-10 secondi."],e:["Spingere di scatto.","Trattenere il fiato.","Muovere la testa."]},
+ {t:"Lati e rotazione",tag:"Spalle rilassate",m:"Scaleni, rotatori del collo, trapezio superiore",s:["Mano sulla tempia: spingi di lato, la mano resiste.","Ripeti dall'altro lato.","Mano sulla guancia: prova a girare la testa.","5 volte 5-10 secondi per lato."],e:["Inclinare la testa.","Alzare la spalla.","Spingere forte."]}]},
+headlift:{n:"Head lift da supina",g:"Cervicale",v:[
+ {t:"Livello 1",tag:"Dalla fase 2",m:"Flessori profondi e superficiali",s:["Supina, ginocchia piegate, lingua sul palato.","Fai il doppio mento.","Solleva la testa di 2-3 cm.","Tieni 5 secondi, 5-10 volte."],e:["Mento in avanti.","Alzare troppo la testa.","Trattenere il fiato."]},
+ {t:"Livello 2",tag:"Stop se tremi",m:"Flessori profondi e superficiali",s:["Stessa esecuzione del livello 1.","Allunga la tenuta: 10, 20, poi 30 secondi.","Riposa 1 minuto tra le ripetizioni.","3 ripetizioni."],e:["Collo che trema.","Mento che sporge.","Dolore alla nuca."]}]},
+prona:{n:"Estensione da prona",g:"Cervicale",v:[
+ {t:"Fronte sul letto",tag:"Mai all'indietro",m:"Estensori del collo, trapezio medio e inferiore",s:["Prona, fronte su un asciugamano piegato.","Doppio mento leggero.","Stacca la fronte di 1-2 cm, sguardo giù.","Tieni 5 secondi, 10 volte."],e:["Guardare avanti.","Alzare la testa.","Sollevare le spalle."]},
+ {t:"Testa fuori dal letto",tag:"Solo fase 3",m:"Estensori del collo, trapezio medio e inferiore",s:["Prona, spalle sul bordo del letto.","Testa dritta in linea con la schiena.","Sguardo al pavimento, tieni 10 secondi.","Riposa con la fronte sulle mani. 5 volte."],e:["Lasciar cadere la testa.","Inarcare il collo.","Continuare se formicola."]}]},
+scapole:{n:"Scapole: W e pull-apart",g:"Cervicale",v:[
+ {t:"W al muro",tag:"Spalle basse",m:"Trapezio inferiore, romboidi",s:["Schiena al muro, braccia a W.","Gomiti e dorso delle mani verso il muro.","Scivola giù stringendo le scapole.","Tieni 3 secondi, 10 volte."],e:["Inarcare la schiena.","Alzare le spalle.","Forzare se fa male."]},
+ {t:"Pull-apart elastico",tag:"Elastico leggero",m:"Romboidi, trapezio medio, deltoide posteriore",s:["Elastico davanti al petto, braccia tese.","Apri le braccia allargando l'elastico.","Avvicina le scapole senza alzare le spalle.","12 ripetizioni lente."],e:["Braccia sopra le spalle.","Testa in avanti.","Ritorno di colpo."]}]},
+trapezio:{n:"Sciogliere il trapezio",g:"Cervicale",v:[
+ {t:"Trapezio superiore",tag:"30 secondi",m:"Trapezio superiore",s:["Seduta, mano destra sotto la sedia.","Orecchio sinistro verso la spalla sinistra.","Mano sinistra appoggiata sulla testa.","3 volte 30 secondi per lato."],e:["Tirare forte.","Alzare la spalla.","Fare rimbalzi."]},
+ {t:"Elevatore scapola",tag:"Respira lenta",m:"Elevatore della scapola",s:["Seduta, mano destra sotto la sedia.","Naso verso l'ascella sinistra.","Mano sinistra appoggiata sulla nuca.","3 volte 30 secondi per lato."],e:["Tirare la testa.","Spalla che sale.","Dolore che si irradia."]}]},
+pallina:{n:"Pallina e rullo",g:"Cervicale",v:[
+ {t:"Pallina al muro",tag:"Mai sulle vertebre",m:"Trapezio superiore e medio",s:["Prima 10-15 minuti di calore sul trapezio.","Pallina tra muro e muscolo, vicino alla spalla.","Tieni la pressione sul punto dolente.","30-90 secondi, finché il fastidio cala."],e:["Premere sull'osso.","Dolore forte.","Rotolare sul collo."]},
+ {t:"Rullo",tag:"Mai sotto il collo",m:"Romboidi, trapezio medio, dorsali",s:["Supina, rullo sotto le scapole.","Mani dietro la testa a sostenerla.","Apri il petto piano sul rullo.","8 respiri, poi sposta il rullo di poco."],e:["Rullo sotto il collo.","Rullo sulla zona lombare.","Testa che cade indietro."]}]},
+respiro:{n:"Respiro e pavimento pelvico",g:"Diastasi e core",v:[
+ {t:"Respirazione",tag:"Spalle ferme",m:"Diaframma, pavimento pelvico",s:["Supina, ginocchia piegate, mani sulla pancia.","Inspira dal naso: pancia e costole si aprono.","Espira lenta dalla bocca.","10 respiri."],e:["Alzare le spalle.","Gonfiare a forza.","Trattenere il fiato."]},
+ {t:"Pavimento pelvico",tag:"Rilascia del tutto",m:"Pavimento pelvico, trasverso",s:["Espirando, chiudi e risali come per trattenere la pipì.","La pancia bassa va verso la colonna.","Tieni 5 secondi, poi rilascia tutto.","10 ripetizioni."],e:["Stringere i glutei.","Spingere in basso.","Non rilasciare."]}]},
+trasverso:{n:"Attivazione del trasverso",g:"Diastasi e core",v:[
+ {t:"Supina",tag:"Guarda la linea",m:"Trasverso dell'addome",s:["Supina, ginocchia piegate.","Espira: ombelico verso la colonna.","Bacino fermo, respira piano.","Tieni 10 secondi, 10 volte."],e:["Pancia a cresta.","Trattenere il fiato.","Schiacciare la schiena."]},
+ {t:"Heel slide",tag:"Bacino fermo",m:"Trasverso, obliqui",s:["Attiva il trasverso come sopra.","Fai scivolare un tallone fino a stendere la gamba.","Ritorna e cambia gamba.","10 per gamba."],e:["Bacino che ruota.","Pancia che si gonfia.","Schiena inarcata."]}]},
+deadbug:{n:"Dead bug modificato",g:"Diastasi e core",v:[
+ {t:"Livello 1",tag:"Schiena appoggiata",m:"Trasverso, retto dell'addome, obliqui",s:["Supina, ginocchia a 90° sopra le anche.","Braccia verso il soffitto.","Espira e appoggia un tallone a terra.","Ritorna e cambia. 8 per lato."],e:["Pancia a cresta.","Schiena inarcata.","Movimento veloce."]},
+ {t:"Con elastico",tag:"Dalla fase 2",m:"Trasverso, retto dell'addome, obliqui",s:["Elastico fissato in basso dietro la testa.","Braccia tese in alto, tieni i capi.","Allunga una gamba e porta le mani alle cosce.","Ritorna lenta. 8 per lato."],e:["Collo che si alza.","Pancia a cresta.","Elastico troppo duro."]}]},
+ponte:{n:"Ponte con espirazione",g:"Diastasi e core",v:[
+ {t:"Corpo libero",tag:"Collo rilassato",m:"Grande gluteo, trasverso, ischiocrurali",s:["Supina, piedi alla larghezza dei fianchi.","Espira e attiva pavimento e trasverso.","Solleva il bacino in linea con le cosce.","Scendi inspirando. 12 volte."],e:["Inarcare la schiena.","Spingere col collo.","Trattenere il fiato."]},
+ {t:"Con elastico",tag:"Ginocchia in fuori",m:"Grande e medio gluteo, trasverso",s:["Elastico sopra le ginocchia.","Spingi le ginocchia in fuori.","Sali con il bacino espirando.","Tieni 2 secondi in alto. 12 volte."],e:["Ginocchia che cedono.","Schiena inarcata.","Talloni che si alzano."]}]},
+plank:{n:"Plank laterale facile",g:"Diastasi e core",nota:"Sempre sull'avambraccio, mai a braccio teso. Solo se la spalla è tranquilla.",v:[
+ {t:"Sulle ginocchia",tag:"Spalla bassa",m:"Obliqui, trasverso, medio gluteo",s:["Sul fianco, gomito sotto la spalla.","Ginocchia piegate, bacino in linea.","Espira e solleva il bacino.","Tieni 15-20 secondi, 3 per lato."],e:["Bacino che cade.","Spalla schiacciata.","Trattenere il fiato."]},
+ {t:"Con elastico",tag:"Dalla fase 2",m:"Obliqui, trasverso, medio gluteo",s:["Stessa posizione, elastico sopra le ginocchia.","Da plank laterale apri il ginocchio sopra.","Richiudi piano senza scendere.","8 aperture per lato."],e:["Bacino che ruota.","Spalla che fa male.","Pancia a cresta."]}]},
+flessioni:{n:"Flessioni progressive",g:"Parte alta",v:[
+ {t:"Al muro",tag:"Gomiti a 45°",m:"Pettorale, tricipite, deltoide anteriore",s:["Mani al muro all'altezza del petto.","Corpo dritto, trasverso attivo.","Piega i gomiti e avvicina il petto.","3 x 10, poi passa alla panca."],e:["Gomiti larghi.","Bacino indietro.","Testa in avanti."]},
+ {t:"Sulla panca",tag:"Scendi in 3 sec.",m:"Pettorale, tricipite, deltoide anteriore",s:["Mani sulla panca, corpo in linea.","Scendi lenta in 3 secondi.","Spingi e risali.","3 x 8, poi passa alle ginocchia."],e:["Schiena che cede.","Gomiti larghi.","Collo in avanti."]},
+ {t:"Sulle ginocchia",tag:"Fase 3",m:"Pettorale, tricipite, deltoide anteriore",s:["Mani a terra poco più larghe delle spalle, ginocchia sul tappetino.","Corpo in linea dalle ginocchia alla testa.","Scendi lenta, gomiti a 45°.","Spingi e risali."],e:["Bacino in alto.","Schiena che cede.","Testa in avanti."]}]},
+trazione:{n:"Verso la prima trazione",g:"Parte alta",v:[
+ {t:"Discese lente",tag:"Prima il fisio",m:"Gran dorsale, bicipite, romboidi",s:["Sali su una sedia, mento sopra la barra.","Presa con i palmi verso di te.","Togli i piedi e scendi in 3-5 secondi.","Risali con la sedia. 3 x 3."],e:["Lasciarsi cadere.","Scendere con dolore.","Spalle alle orecchie."]},
+ {t:"Elastico di aiuto",tag:"Spalle basse",m:"Gran dorsale, bicipite, romboidi",s:["Elastico forte agganciato alla barra.","Un ginocchio dentro l'elastico.","Tira i gomiti verso i fianchi.","Scendi lenta. 3 x 3-5."],e:["Slanciarsi.","Inarcare la schiena.","Restare appesa."]}]},
+torace:{n:"Apertura del torace",g:"Parte alta",v:[
+ {t:"Libro aperto",tag:"Ginocchia unite",m:"Pettorali, colonna dorsale",s:["Sul fianco, ginocchia piegate, braccia avanti.","Apri il braccio sopra verso l'altro lato.","Lo sguardo segue la mano.","2 respiri aperta, 8 per lato."],e:["Ginocchia staccate.","Forzare la spalla.","Trattenere il fiato."]},
+ {t:"Pettorale alla porta",tag:"Gomito basso",m:"Grande e piccolo pettorale",s:["Avambraccio sullo stipite della porta.","Gomito sotto l'altezza della spalla.","Piccolo passo avanti finché tira il petto.","30 secondi, 2 per lato."],e:["Gomito troppo alto.","Inarcare la schiena.","Spingere troppo."]}]},
+polpaccio:{n:"Pompa del polpaccio",g:"Gambe leggere",v:[
+ {t:"In piedi",tag:"Senza rimbalzi",m:"Gastrocnemio, soleo",s:["In piedi, mani su una sedia.","Sali sulle punte.","Scendi lenta.","3 x 20, anche nelle pause."],e:["Rimbalzare.","Piedi in fuori.","Ginocchia bloccate."]},
+ {t:"Gambe in alto",tag:"A fine turno",m:"Tibiale anteriore, polpacci",s:["Supina, gambe appoggiate al muro.","Fletti ed estendi le caviglie per 2 minuti.","Poi cerchi con i piedi.","Resta 5-10 minuti con le gambe su."],e:["Gambe tese a forza.","Schiena inarcata.","Farlo con dolore."]}]},
+interno:{n:"Interno coscia",g:"Gambe leggere",v:[
+ {t:"Sul fianco",tag:"Punta avanti",m:"Adduttori",s:["Sul fianco, gamba sopra piegata davanti.","Solleva la gamba sotto, tesa, di 10-15 cm.","Scendi lenta.","3 x 12 per lato."],e:["Ruotare il bacino.","Slanciare la gamba.","Piede che si gira."]},
+ {t:"Con la palla",tag:"Ginocchio protetto",m:"Adduttori, pavimento pelvico",s:["Supina, ginocchia piegate, palla tra le ginocchia.","Espira e stringi la palla.","Tieni 5 secondi, rilascia.","3 x 12."],e:["Trattenere il fiato.","Schiena inarcata.","Stringere i denti."]}]},
+/* esercizi delle schede che stanno nel manuale grande: istruzioni brevi */
+squat:{n:"Leg press o squat alla panca",g:"Gambe",man:1,nota:"Ginocchio destro: scendi solo fin dove non senti fastidio.",v:[
+ {t:"Squat alla panca",tag:"Ginocchia sopra i piedi",m:"Quadricipiti, grande gluteo",s:["In piedi davanti alla panca, piedi alla larghezza delle anche.","Bacino indietro, siediti piano sulla panca.","Espira e risali spingendo con i talloni.","Ginocchia nella direzione delle punte."],e:["Ginocchia in dentro.","Lasciarsi cadere sulla panca.","Schiena curva."]},
+ {t:"Leg press",tag:"In palestra",m:"Quadricipiti, grande gluteo",s:["Schiena e bacino ben appoggiati.","Piedi a metà pedana, larghezza anche.","Scendi finché il bacino non si stacca.","Spingi senza bloccare le ginocchia."],e:["Bacino che si stacca.","Ginocchia bloccate in alto.","Ginocchia in dentro."]}]},
+rematore:{n:"Rematore con elastico alla porta",g:"Parte alta",man:1,v:[
+ {t:"Con elastico",tag:"Spalle basse",m:"Dorsali, romboidi, bicipite",s:["Elastico alla porta, altezza petto.","Busto dritto, doppio mento leggero.","Tira i gomiti indietro vicino ai fianchi.","Torna lenta."],e:["Alzare le spalle.","Tirare con i polsi.","Inarcare la schiena."]},
+ {t:"Pulley basso",tag:"In palestra",m:"Dorsali, romboidi, bicipite",s:["Seduta, busto dritto, ginocchia morbide.","Tira la maniglia verso l'ombelico.","Scapole indietro e in basso.","Torna lenta senza piegarti in avanti."],e:["Dondolare col busto.","Spalle alle orecchie.","Schiena curva."]}]},
+rematoreman:{n:"Rematore con manubrio",g:"Parte alta",man:1,v:[
+ {t:"Su panca",tag:"Schiena piatta",m:"Dorsali, romboidi, bicipite",s:["Mano e ginocchio sulla panca, schiena piatta.","Manubrio sotto la spalla.","Tira il gomito verso il fianco.","Scendi lenta."],e:["Ruotare il busto.","Schiena curva.","Collo in su."]}]},
+hipthrust:{n:"Hip thrust",g:"Glutei",man:1,v:[
+ {t:"Su panca",tag:"Mento giù",m:"Grande gluteo, ischiocrurali",s:["Scapole appoggiate al bordo della panca.","Peso sulle anche, piedi alla larghezza delle anche.","Espira e sali fino a busto e cosce in linea.","Tieni 1 secondo e scendi."],e:["Inarcare la schiena.","Testa all'indietro.","Ginocchia in dentro."]}]},
+abduzione:{n:"Abduzione con elastico",g:"Glutei",man:1,v:[
+ {t:"Sul fianco",tag:"Bacino fermo",m:"Medio gluteo",s:["Sul fianco, testa appoggiata sul braccio, elastico sopra le ginocchia.","Ginocchia piegate, piedi uniti.","Apri il ginocchio sopra senza ruotare il bacino.","Richiudi lenta."],e:["Bacino che va indietro.","Movimento veloce.","Collo teso."]},
+ {t:"Macchina abductor",tag:"In palestra",m:"Medio gluteo",s:["Seduta, schiena appoggiata.","Apri le gambe in modo controllato.","Torna lenta."],e:["Rimbalzare.","Staccare la schiena."]}]},
+lat:{n:"Lat con elastico alla barra",g:"Parte alta",man:1,nota:"Se sopra la testa fa male alla spalla, fai il rematore.",v:[
+ {t:"In ginocchio",tag:"Solo arco senza dolore",m:"Gran dorsale, romboidi",s:["Elastico agganciato alla barra, in ginocchio sotto.","Braccia in alto senza dolore.","Tira i gomiti verso i fianchi.","Torna lenta."],e:["Spalle alle orecchie.","Inarcare la schiena.","Testa in avanti."]}]},
+curltri:{n:"Curl e tricipiti leggeri",g:"Parte alta",man:1,v:[
+ {t:"Curl",tag:"Gomiti fermi",m:"Bicipite",s:["In piedi, manubri leggeri, gomiti ai fianchi.","Piega i gomiti portando su i pesi.","Scendi lenta."],e:["Dondolare.","Gomiti avanti.","Polsi piegati."]},
+ {t:"Tricipiti con elastico",tag:"Spalle basse",m:"Tricipite",s:["Elastico alla porta in alto, gomiti ai fianchi.","Stendi le braccia verso il basso.","Torna lenta."],e:["Gomiti che si aprono.","Spalle alte.","Busto in avanti."]}]},
+tricipiti:{n:"Tricipiti con elastico",g:"Parte alta",man:1,v:[
+ {t:"Alla porta",tag:"Spalle basse",m:"Tricipite",s:["Elastico alla porta in alto, gomiti ai fianchi.","Stendi le braccia verso il basso.","Torna lenta."],e:["Gomiti che si aprono.","Spalle alte.","Busto in avanti."]}]},
+alzate:{n:"Alzate laterali fino a 60°",g:"Parte alta",man:1,nota:"Tendinite: fermati a 60°, mai sopra le spalle.",v:[
+ {t:"Manubri leggeri",tag:"Fino a 60°",m:"Deltoide laterale",s:["In piedi, manubri leggeri, gomiti morbidi.","Alza le braccia di lato fino a 60°.","Pollici leggermente in alto.","Scendi lenta."],e:["Alzare le spalle.","Salire sopra le spalle.","Slanciare."]}]},
+affondi:{n:"Affondi indietro",g:"Gambe",man:1,nota:"Solo se il ginocchio destro è tranquillo.",v:[
+ {t:"Con appoggio",tag:"Passo indietro",m:"Quadricipiti, grande gluteo",s:["Una mano su una sedia.","Fai un passo indietro e scendi piano.","Ginocchio davanti sopra la caviglia.","Spingi col tallone davanti e torna."],e:["Ginocchio in dentro.","Busto che cade avanti.","Scendere con dolore."]}]},
+ponte1:{n:"Ponte su una gamba",g:"Glutei",man:1,v:[
+ {t:"Corpo libero",tag:"Bacino dritto",m:"Grande gluteo, ischiocrurali",s:["Supina, un piede a terra, l'altra gamba piegata in alto.","Espira e solleva il bacino.","Bacino dritto, non ruota.","Scendi lenta."],e:["Bacino che ruota.","Inarcare la schiena.","Spingere col collo."]}]},
+calci:{n:"Calci indietro con pesetti",g:"Glutei",man:1,v:[
+ {t:"Quadrupedia",tag:"Schiena piatta",m:"Grande gluteo",s:["A quattro zampe, pesetti alle caviglie, su gomiti se il polso o la spalla danno fastidio.","Trasverso attivo.","Spingi un tallone verso il soffitto, ginocchio piegato.","Torna lenta. 12 per lato."],e:["Inarcare la schiena.","Slanciare la gamba.","Testa che cade."]}]}
+};
+const COLLO={1:["chin","retr","isomano","trapezio"],2:["chin","retr","isomano","trapezio","headlift"],3:["chin","retr","isomano","trapezio","headlift","prona"]};
+const S=(id,v,sets,reps,rest=60,sec=0)=>({id,v,sets,reps,rest,sec});
+const SESS={
+ "1":{t:"Total body",dur:40,warm:"5 minuti di cyclette leggera",x:[S("respiro",0,1,"10 respiri",30),S("ponte",0,2,12),S("squat",0,2,12,75),S("flessioni",0,2,10),S("rematore",0,2,12),S("trasverso",1,2,"10 per gamba"),S("polpaccio",0,2,20,45)],nota:"Carico leggero: alla fine devono restarti 3 ripetizioni di riserva."},
+ "2A":{t:"Parte bassa",dur:45,warm:"5 minuti di cyclette leggera",x:[S("ponte",1,3,12),S("squat",0,3,10,75),S("abduzione",0,3,15),S("interno",1,3,12),S("deadbug",0,3,"8 per lato"),S("polpaccio",0,3,20,45)]},
+ "2B":{t:"Parte alta e postura",dur:45,warm:"5 minuti di cyclette leggera",x:[S("flessioni",1,3,8,75),S("lat",0,3,10),S("rematore",0,3,12),S("scapole",1,3,12),S("curltri",0,2,12),S("plank",0,3,"20 sec per lato",60,20)]},
+ "3A":{t:"Glutei e gambe",dur:50,warm:"5 minuti di cyclette leggera",x:[S("hipthrust",0,4,10,90),S("affondi",0,3,"8 per lato",75),S("ponte1",0,3,"10 per lato"),S("calci",0,3,"12 per lato"),S("plank",1,3,"8 per lato")]},
+ "3B":{t:"Parte alta",dur:50,warm:"5 minuti di cyclette leggera",x:[S("flessioni",2,3,"6-8",90),S("trazione",0,3,3,120),S("rematoreman",0,3,10,75),S("alzate",0,3,12),S("tricipiti",0,3,12)]}
+};
+const CARDIO=w=>w<=2?{min:"10-15",txt:"Camminata o cyclette, ritmo in cui riesci a parlare.",int:null}:w<=4?{min:"20",txt:"Camminata o cyclette, 3 volte a settimana.",int:null}:w<=8?{min:"25",txt:"Tapis roulant in pendenza dal 3% al 6%. Una volta a settimana cyclette: 6 x (1 minuto svelto + 2 lenti).",int:[6,60,120]}:{min:"30-40",txt:"Camminata in pendenza. Una volta a settimana cyclette: 8 x (30 secondi intensi + 90 lenti).",int:[8,30,90]};
+const LINF=[
+ ["Respiri con la pancia","5 respiri profondi con la pancia, mani sull'addome.",50],
+ ["Clavicole","Dita nell'incavo sopra la clavicola, premi piano e rilascia. 5 volte per lato.",40],
+ ["Inguine","Mano piatta nella piega dell'inguine, piccoli cerchi lenti verso l'alto. 10 volte per lato.",60],
+ ["Coscia","Mani piatte sulla coscia, davanti e all'interno. Tira piano la pelle verso l'inguine e rilascia. Parti vicino all'inguine, scendi fino al ginocchio, poi risali. 5 volte per zona.",150],
+ ["Ginocchio","Mani nell'incavo dietro il ginocchio: piccoli cerchi lenti verso l'alto. 10 volte.",50],
+ ["Polpaccio","Mani intorno al polpaccio, tira la pelle verso il ginocchio. Parti dall'alto, scendi verso la caviglia e risali. 5 volte per zona.",120],
+ ["Caviglia e piede","Cerchi leggeri intorno alla caviglia, poi carezze dal dorso del piede verso la caviglia.",60],
+ ["Risali","Ripeti i passaggi risalendo dal piede fino all'inguine.",90],
+ ["Per finire","Di nuovo l'inguine e 5 respiri profondi.",50]];
+
+/* ============ ARCHIVIO ============ */
+const K="coach.v1";
+let D={start:null,logs:[],diario:[],checkin:{},voce:true,watch:true,viaCardio:false,coachUrl:"https://claude.ai/projects"};
+try{const s=localStorage.getItem(K);if(s)D=Object.assign(D,JSON.parse(s))}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}try{salvaCloud()}catch(e){}};
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const oggi=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+const dParse=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const giorni=(a,b)=>Math.round((dParse(b)-dParse(a))/864e5);
+const fmt=s=>dParse(s).toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long"});
+const mmss=t=>Math.floor(t/60)+":"+pad(Math.max(0,t%60));
+
+/* ============ VOCE ============ */
+let voceIt=null;
+const caricaVoci=()=>{try{const vs=speechSynthesis.getVoices().filter(v=>/^it/i.test(v.lang));voceIt=vs.find(v=>/Alice|Federica|Elsa|Premium|Enhanced/i.test(v.name))||vs[0]||null}catch(e){}};
+try{caricaVoci();speechSynthesis.onvoiceschanged=caricaVoci}catch(e){}
+const parla=t=>{if(!D.voce)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="it-IT";if(voceIt)u.voice=voceIt;u.rate=1;speechSynthesis.speak(u)}catch(e){}};
+let actx=null;const bip=(f=880,ms=160)=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.connect(g);g.connect(actx.destination);g.gain.value=.15;o.start();o.stop(actx.currentTime+ms/1000)}catch(e){}};
+
+/* ============ APPLE SALUTE (tramite Comandi Rapidi) ============ */
+const scorciatoia=(nome,testo)=>{const a=document.createElement("a");a.href="shortcuts://run-shortcut?name="+encodeURIComponent(nome)+"&input=text&text="+encodeURIComponent(String(testo));document.body.appendChild(a);a.click();a.remove()};
+const daSalute=()=>{try{const q=new URLSearchParams(location.search);if(!["peso","passi","sonno","fc","kcal","hrv"].some(k=>q.has(k)))return null;
+ const t=oggi(),d=D.diario.find(x=>x.data===t)||{data:t},n=v=>{const x=parseFloat(String(v).replace(",","."));return isFinite(x)?Math.round(x*10)/10:null},r={};
+ [["peso","peso"],["passi","passi"],["sonno","sonno"],["fc","fcRiposo"],["kcal","kcalAttive"],["hrv","hrv"]].forEach(([q1,k])=>{if(q.has(q1)&&n(q.get(q1))!=null){d[k]=n(q.get(q1));r[k]=d[k]}});
+ D.diario=D.diario.filter(x=>x.data!==t).concat(d).sort((a,b)=>a.data<b.data?-1:1);save();history.replaceState(null,"",location.pathname+location.hash);return r}catch(e){return null}};
+const IMPORT=daSalute();
+/* servizio dati: i Comandi Rapidi mandano i valori di Salute, l'app li legge da sola */
+const CFG={url:"",chiave:""};try{Object.assign(CFG,JSON.parse(localStorage.getItem("coach.servizio")||"{}"))}catch(e){}
+let ultimoSync=null,syncErr="";
+const sincronizza=async()=>{if(!CFG.url||!CFG.chiave)return false;
+ try{const r=await fetch(CFG.url.replace(/\/$/,"")+"/salute?giorni=30",{headers:{"X-Chiave":CFG.chiave}});if(!r.ok)throw new Error(r.status);
+  const righe=await r.json();let cambiato=false;
+  righe.forEach(s=>{const d=D.diario.find(x=>x.data===s.data)||{data:s.data};const prima=JSON.stringify(d);
+   if(s.peso!=null)d.peso=s.peso;if(s.passi!=null)d.passi=s.passi;if(s.sonno!=null)d.sonno=s.sonno;if(s.fc!=null)d.fcRiposo=s.fc;if(s.hrv!=null)d.hrv=s.hrv;if(s.kcal!=null)d.kcalAttive=s.kcal;
+   if(JSON.stringify(d)!==prima){D.diario=D.diario.filter(x=>x.data!==s.data).concat(d);cambiato=true}});
+  if(cambiato){D.diario.sort((a,b)=>a.data<b.data?-1:1);save()}
+  ultimoSync=new Date();syncErr="";return cambiato}catch(e){syncErr="Servizio dati non raggiungibile";return false}};
+let tSalva=0;const salvaCloud=()=>{if(!CFG.url||!CFG.chiave)return;clearTimeout(tSalva);tSalva=setTimeout(()=>{try{fetch(CFG.url.replace(/\/$/,"")+"/stato",{method:"PUT",headers:{"X-Chiave":CFG.chiave,"Content-Type":"application/json"},body:JSON.stringify(D)}).catch(()=>{})}catch(e){}},3000)};
+
+/* ============ STATO DEL PROGRAMMA ============ */
+const stato=()=>{
+ const t=oggi();if(!D.start)return null;
+ const w=Math.max(1,Math.floor(giorni(D.start,t)/7)+1),f=w<=4?1:w<=8?2:3;
+ const forza=D.logs.filter(l=>l.tipo==="forza").sort((a,b)=>a.data<b.data?1:-1);
+ const ult=forza[0];
+ const fattaOggi=ult&&ult.data===t;
+ const pausa=ult&&!fattaOggi&&giorni(ult.data,t)<2;
+ let key="1";
+ if(f>1){const ultF=forza.find(l=>l.key&&l.key[0]===String(f));key=String(f)+(ultF&&ultF.key.endsWith("A")?"B":"A")}
+ const sett=D.logs.filter(l=>giorni(l.data,t)<7&&giorni(l.data,t)>=0);
+ const minCardio=sett.filter(l=>l.tipo==="cardio").reduce((s,l)=>s+(l.min||0),0);
+ const colloOggi=D.logs.some(l=>l.tipo==="collo"&&l.data===t);
+ return{w,f,key,fattaOggi,pausa,ult,minCardio,colloOggi,nForza:sett.filter(l=>l.tipo==="forza").length};
+};
+
+/* come sta il corpo oggi: dati di Salute + diario */
+const media=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
+const prontezza=()=>{
+ const t=oggi(),d=D.diario.find(x=>x.data===t)||{},prima=D.diario.filter(x=>x.data<t&&giorni(x.data,t)<=21);
+ const ieri=D.diario.find(x=>giorni(x.data,t)===1)||{};
+ let p=0;const m=[];
+ const bF=media(prima.map(x=>x.fcRiposo).filter(v=>v!=null)),bH=media(prima.map(x=>x.hrv).filter(v=>v!=null));
+ if(d.sonno!=null){if(d.sonno<5){p+=2;m.push("hai dormito meno di 5 ore")}else if(d.sonno<6.5){p+=1;m.push("hai dormito poco")}}
+ if(d.fcRiposo!=null&&bF!=null&&prima.length>=5){const k=d.fcRiposo-bF;if(k>=10){p+=2;m.push("battito a riposo "+Math.round(k)+" sopra il tuo solito")}else if(k>=6){p+=1;m.push("battito a riposo un po' alto")}}
+ if(d.hrv!=null&&bH!=null&&prima.length>=5){const k=d.hrv/bH;if(k<.7){p+=2;m.push("variabilità cardiaca molto sotto il tuo solito")}else if(k<.85){p+=1;m.push("variabilità cardiaca sotto il solito")}}
+ if(d.turno==="notte"||ieri.turno==="notte"){p+=1;m.push("turno di notte")}
+ if(d.energia!=null&&d.energia<=2){p+=1;m.push("energia bassa")}
+ if((d.gambe|0)>=2){m.push("gambe gonfie: più camminata e pompa del polpaccio")}
+ const allarme=d.fcRiposo!=null&&d.fcRiposo>=100;
+ const liv=allarme||p>=4?"rosso":p>=2?"giallo":"verde";
+ const dati=d.sonno!=null||d.fcRiposo!=null||d.hrv!=null;
+ return{liv,m,allarme,dati};
+};
+const cibo=st=>{
+ const t=oggi(),d=D.diario.find(x=>x.data===t)||{};let k=1600;const m=[];
+ const rec=prontezza().liv==="rosso",forzaOggi=!rec&&(st&&!st.pausa&&!st.fattaOggi?true:!!(st&&st.fattaOggi));
+ if(forzaOggi){k+=50;m.push("Giorno di forza: +50")}else{k-=50;m.push(rec?"Giorno di recupero: −50":"Giorno senza forza: −50")}
+ if(d.kcalAttive!=null&&d.kcalAttive>=500){k+=100;m.push("molto movimento oggi: +100")}
+ const pesi=D.diario.filter(x=>typeof x.peso==="number"&&giorni(x.data,t)<=21);
+ if(pesi.length>=4){const a=pesi[0],b=pesi.at(-1),sett=Math.max(1,giorni(a.data,b.data))/7,cal=(a.peso-b.peso)/sett;
+  if(cal>1){k+=100;m.push("stai calando più di 1 kg a settimana: +100")}
+  else if(cal<.2&&giorni(a.data,b.data)>=18){k-=100;m.push("peso fermo da 3 settimane: −100")}}
+ k=Math.max(1450,Math.min(1800,k));
+ const P=120,G=50,C=Math.round((k-P*4-G*9)/4);
+ return{k,P,G,C,m};
+};
+
+/* adattamento dal check-in */
+const adatta=(sess,c)=>{
+ const out=[],note=[],pr=prontezza();
+ c=c||{energia:3};
+ if(pr.liv==="giallo"&&c.energia>2){c={...c,energia:2};note.push("Dai dati di Salute ("+pr.m.join(", ")+"): oggi intensità ridotta.")}
+ const sp=c.spalla|0,gi=c.ginocchio|0,sc=c.schiena|0,ce=c.cervicale|0,en=c.energia||3;
+ sess.x.forEach(x=>{
+  let y={...x};
+  if(sp>3&&["flessioni","lat","trazione","alzate","plank","curltri","tricipiti"].includes(x.id)){
+   if(!out.some(o=>o.id==="rematore")&&!sess.x.some(o=>o.id==="rematore"))out.push(S("rematore",0,2,"12 leggero"));
+   note.push(EX[x.id].n+": tolto, la spalla oggi è a "+sp+"/10.");return}
+  if(gi>3&&["squat","affondi"].includes(x.id)){out.push(S("ponte",0,x.sets,12));note.push(EX[x.id].n+": sostituito con il ponte, ginocchio a "+gi+"/10.");return}
+  if(sc>3&&!["respiro","trasverso","ponte","polpaccio","interno"].includes(x.id)){note.push(EX[x.id].n+": tolto, schiena a "+sc+"/10.");return}
+  if(c.capogiri&&["squat","affondi","alzate","curltri","tricipiti","lat","rematore","rematoreman","trazione","flessioni"].includes(x.id)){note.push(EX[x.id].n+": tolto, oggi hai capogiri.");return}
+  if(c.capogiri&&x.id==="polpaccio"){y.v=1}
+  if(en<=2){y.sets=Math.max(1,y.sets-1);if(y.v>0&&EX[y.id].v.length>1&&!EX[y.id].man)y.v=0}
+  out.push(y)});
+ if(c.capogiri)note.unshift("Capogiri: oggi solo esercizi da sdraiata o seduta. Alzati piano, prima su un fianco.");
+ if(en<=2)note.unshift("Energia bassa: una serie in meno per esercizio e versioni più facili.");
+ if(ce>3)note.push("Cervicale a "+ce+"/10: nella routine del collo fai solo chin tuck da supina e trapezio, senza forzare.");
+ return{x:out,note};
+};
+const rosso=c=>c&&(c.formicolio||c.palpitazioni||[c.spalla,c.ginocchio,c.schiena,c.cervicale].some(v=>(v|0)>=7));
+
+/* ============ VISTE ============ */
+const app=$("app");
+const IC={
+ run:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="14" cy="4" r="2"/><path d="M8 21l3-6 3 2v4M7 12l3-4 4 1 3 4M10 8l-2 6"/></svg>',
+ neck:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="6" r="3.5"/><path d="M10 10v3M14 10v3M5 20c1-4 4-6 7-6s6 2 7 6"/></svg>',
+ heart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/><path d="M8 11h2l1-2 2 4 1-2h2"/></svg>',
+ leg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 3v8l-2 9h4l2-6 1 6h3l-2-10V3"/></svg>',
+ cam:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="12" cy="13.5" r="3.5"/><path d="M8 7l2-3h4l2 3"/></svg>',
+ book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5h11a3 3 0 0 1 3 3v12H7a3 3 0 0 1-3-3z"/><path d="M8 9h6M8 13h6"/></svg>',
+ list:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg>',
+ chat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>',
+ gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>'
+};
+let timers=[];const stopTimers=()=>{timers.forEach(clearInterval);timers=[];try{speechSynthesis.cancel()}catch(e){}stopCam()};
+const vai=(v,...a)=>{stopTimers();location.hash=v==="home"?"":v;render(v,...a);scrollTo(0,0)};
+$("btnBack").onclick=()=>vai("home");
+
+const head=(t,sub)=>{$("hdrTitle").textContent=t;$("btnBack").hidden=t==="Il mio coach"};
+const st0=stato();
+$("hdrDate").textContent=fmt(oggi());
+
+function render(v,...a){
+ const st=stato();
+ $("hdrPhase").textContent=st?("Fase "+st.f+" · settimana "+st.w):"";
+ (VIEWS[v]||VIEWS.home)(st,...a);
+}
+
+const VIEWS={};
+
+/* ---------- HOME ---------- */
+VIEWS.home=st=>{
+ head("Il mio coach");
+ if(!st){app.innerHTML=`<div class="card"><h2>Quando cominci?</h2><p class="muted">Il programma dura 12 settimane in 3 fasi. Scegli il primo giorno: da lì l'app conta le settimane.</p>
+ <div class="alert warn">Prima di iniziare: referto della cervicale al fisioterapista, gonfiore alle gambe al medico, diastasi misurata da una fisioterapista del pavimento pelvico.</div>
+ <label for="inStart">Primo giorno</label><input type="date" id="inStart" value="${oggi()}"><p></p><button id="bStart">Inizia</button></div>`;
+  $("bStart").onclick=()=>{D.start=$("inStart").value||oggi();save();vai("home")};return}
+ const s=SESS[st.key];
+ let cosa,pulsante;const prH=prontezza();
+ if(prH.liv==="rosso"&&!st.fattaOggi){cosa=`<h2>Oggi recupero</h2><p class="muted">I dati di Salute dicono che il corpo è stanco: respiri, collo, camminata tranquilla e gambe in alto. La forza la recuperi domani.</p>`;pulsante=`<button class="sec" data-go="seduta">Cosa fare oggi</button>`}
+ else if(st.fattaOggi){cosa=`<h2>Forza fatta, brava</h2><p class="muted">Oggi completa con la routine del collo e, se ti va, 10 minuti di camminata.</p>`;pulsante=`<button class="sec" data-go="cardio">Cardio leggero</button>`}
+ else if(st.pausa){cosa=`<h2>Oggi niente forza</h2><p class="muted">Ieri hai fatto forza: serve un giorno di pausa. Oggi cardio ${esc(CARDIO(st.w).min)} minuti, poi gambe in alto 5 minuti.</p>`;pulsante=`<button data-go="cardio">Vai al cardio</button>`}
+ else{cosa=`<h2>${st.f===1?"Giorno total body":"Giorno "+st.key.slice(1)+" · "+esc(s.t)}</h2><p class="muted">${s.dur} minuti · ${s.x.length} esercizi · prima ${esc(s.warm)}</p>`;pulsante=`<button class="co" data-go="checkin">Comincia l'allenamento</button>`}
+ app.innerHTML=`${IMPORT&&Object.keys(IMPORT).length?`<div class="alert ok">Dati presi da Apple Salute: ${Object.entries(IMPORT).map(([k,v])=>esc({peso:"peso",passi:"passi",sonno:"sonno (ore)",fcRiposo:"battito a riposo",kcalAttive:"kcal attive",hrv:"variabilità cardiaca"}[k]||k)+" "+esc(v)).join(" · ")}</div>`:""}
+ <div class="today">${cosa}
+  <div class="row" style="margin-top:10px">${pulsante}<button class="sec" data-go="collo">${st.colloOggi?"Collo ✓ fatto":"Collo 10 minuti"}</button></div>
+ </div>
+ ${(()=>{const pr=prontezza(),cb=cibo(st),col={verde:"ok",giallo:"warn",rosso:"stop"}[pr.liv];
+  return`<div class="card"><b>Come sta il corpo oggi</b>
+  <div class="alert ${col}" style="margin:8px 0">${pr.dati?{verde:"Verde: allenamento normale.",giallo:"Giallo: allenamento più leggero.",rosso:"Rosso: oggi solo recupero."}[pr.liv]:"Nessun dato da Salute oggi: premi Aggiorna da Apple Salute."}${pr.m.length?"<br><span style='font-weight:500'>"+esc(pr.m.join(" · ").replace(/^./,c=>c.toUpperCase()))+"</span>":""}</div>
+  ${ultimoSync?`<p class="muted" style="margin:0 0 8px">Dati di Salute aggiornati alle ${ultimoSync.toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})}</p>`:syncErr?`<p class="muted" style="margin:0 0 8px">${esc(syncErr)}</p>`:""}
+  <b>Da mettere in Yazio oggi</b><div class="row" style="margin-top:6px;text-align:center">${[["kcal",cb.k],["proteine",cb.P+" g"],["carboidrati",cb.C+" g"],["grassi",cb.G+" g"]].map(([l,v])=>`<div style="flex:1 1 60px"><div style="font-size:22px;font-weight:800;color:var(--teal)">${v}</div><div class="muted">${l}</div></div>`).join("")}</div>
+  <p class="muted" style="margin:6px 0 0">${esc(cb.m.join(" · "))}</p></div>`})()}
+ <div class="card"><div class="row"><div><b>Questa settimana</b><div class="muted">${st.nForza} allenamenti di forza · ${st.minCardio} min di cardio su 150</div></div></div>
+  <div class="bar" style="margin-top:8px"><i style="width:${Math.min(100,st.minCardio/1.5)}%"></i></div>
+  <button class="ghost" id="bLeggi" style="padding-left:0">Aggiorna da Apple Salute ›</button></div>
+ <div class="tiles">
+  ${[["checkin","run","Allenamento","Il giorno di oggi, guidato"],["collo","neck","Collo e trapezio","Ogni giorno, 10 minuti"],["cardio","heart","Cardio da zero","Timer e intervalli"],["linfatico","leg","Gambe leggere","Automassaggio guidato"],["tecnica","cam","Controllo tecnica","Con la fotocamera"],["diario","book","Diario","Peso, misure, sintomi"],["esercizi","list","Esercizi","Tutte le schede"],["coach","chat","Parla col coach","Apre Claude"],["impost","gear","Impostazioni","Voce, backup"]].map(([g,i,b,sp],k)=>`<button class="tile${k===7?" hi":""}" data-go="${g}">${IC[i]}<div><b>${b}</b><br><span>${sp}</span></div></button>`).join("")}
+ </div>`;
+ $("bLeggi").onclick=()=>scorciatoia("Salute in Coach","");
+};
+
+/* ---------- CHECK-IN ---------- */
+VIEWS.checkin=st=>{
+ if(!st)return vai("home");
+ head("Come stai oggi?");
+ const c=D.checkin[oggi()]||{energia:3,cervicale:0,schiena:0,ginocchio:0,spalla:0,gambe:0,formicolio:false};
+ const sc=(k,n,max,min=0)=>`<label>${n}</label><div class="scale" data-k="${k}">${Array.from({length:max-min+1},(_,i)=>i+min).map(v=>`<button class="${(c[k]|0)===v?"on":""}" data-v="${v}">${v}</button>`).join("")}</div>`;
+ app.innerHTML=`<div class="card"><p class="muted">Due secondi: in base a come stai l'allenamento si adatta da solo.</p>
+ ${sc("energia","Energia (1 = a terra, 5 = carica)",5,1)}
+ <p class="muted" style="margin:14px 0 0">Fastidio da 0 a 10 (fino a 3 va bene)</p>
+ ${sc("cervicale","Cervicale",10)}${sc("schiena","Schiena",10)}${sc("ginocchio","Ginocchio destro",10)}${sc("spalla","Spalle",10)}
+ ${sc("gambe","Gambe pesanti o gonfie",3)}
+ <label><input type="checkbox" id="cbCap" ${c.capogiri?"checked":""} style="width:auto;min-height:0;margin-right:8px">Un po' di capogiri o testa leggera</label>
+ <label><input type="checkbox" id="cbPal" ${c.palpitazioni?"checked":""} style="width:auto;min-height:0;margin-right:8px">Palpitazioni, battito veloce a riposo o pressione alta oggi</label>
+ <label><input type="checkbox" id="cbForm" ${c.formicolio?"checked":""} style="width:auto;min-height:0;margin-right:8px">Formicolio o intorpidimento, vertigini forti, dolore acuto o al petto</label>
+ <p class="muted">Allenati ad almeno 2 ore dai pasti: con ernia iatale e reflusso è più facile.</p>
+ <p></p><button class="co" id="bGo" style="width:100%">Vedi l'allenamento di oggi</button></div>`;
+ app.querySelectorAll(".scale").forEach(s=>s.onclick=e=>{const b=e.target.closest("button");if(!b)return;c[s.dataset.k]=+b.dataset.v;s.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b))});
+ $("bGo").onclick=()=>{c.formicolio=$("cbForm").checked;c.capogiri=$("cbCap").checked;c.palpitazioni=$("cbPal").checked;D.checkin[oggi()]=c;save();vai("seduta")};
+};
+
+/* ---------- SEDUTA ---------- */
+VIEWS.seduta=st=>{
+ if(!st)return vai("home");
+ const s=SESS[st.key],c=D.checkin[oggi()];
+ head(st.f===1?"Total body":s.t);
+ if(rosso(c)){app.innerHTML=`<div class="alert stop">Oggi niente allenamento. Con formicolio, vertigini forti, palpitazioni, pressione alta, dolore acuto o un fastidio da 7 in su ci si ferma. Se non passa o peggiora, senti il medico.</div>
+ <div class="alert stop">Chiama subito il 112 se hai dolore al petto, oppure intorpidimento del viso, difficoltà a parlare, perdita di forza a un braccio o vista offuscata improvvisa.</div><div class="card"><p>Se te la senti: 10 respiri con la pancia e gambe in alto 5 minuti.</p><button class="sec" data-go="home">Torna alla home</button></div>`;return}
+ const pr=prontezza();
+ if(pr.liv==="rosso"){app.innerHTML=`<div class="alert warn">Oggi il corpo chiede recupero: ${esc(pr.m.join(", "))}. Niente forza.</div>
+  ${pr.allarme?`<div class="alert stop">Battito a riposo sopra 100: con la tua storia (pericardite, palpitazioni) senti il medico oggi stesso. Se hai dolore al petto o fiato corto, chiama il 112.</div>`:""}
+  <div class="card"><h3>Al posto della seduta</h3><ul class="cl"><li>10 respiri con la pancia e pavimento pelvico</li><li>Routine del collo, versione dolce</li><li>${pr.allarme?"Riposo":"Camminata tranquilla 15 minuti"}</li><li>Gambe in alto 5-10 minuti</li></ul><button class="sec" data-go="collo">Collo</button></div>`;return}
+ const a=adatta(s,c);
+ app.innerHTML=`${a.note.length?`<div class="alert warn">${a.note.map(esc).join("<br>")}</div>`:""}
+ ${D.watch?`<div class="alert ok">Prima di cominciare avvia sull'Apple Watch l'allenamento "Forza tradizionale". Alla fine fermalo dall'orologio.</div>`:""}
+ <div class="card"><div class="row"><div><b>Riscaldamento</b><div class="muted">${esc(s.warm)}</div></div></div></div>
+ <div class="card">${a.x.map((x,i)=>{const e=EX[x.id],vv=e.v[x.v]||e.v[0];return`<div class="ex"><div class="row"><span class="n">${i+1}</span><div><b>${esc(e.n)}</b><div class="muted">${esc(vv.t)} · ${x.sets} x ${esc(x.reps)}</div></div><button class="ghost" data-ex="${x.id}" data-v="${x.v}">Scheda</button></div></div>`}).join("")}
+ ${s.nota?`<p class="muted">${esc(s.nota)}</p>`:""}</div>
+ <button class="co" id="bPlay" style="width:100%">Avvia con timer e voce</button>`;
+ $("bPlay").onclick=()=>vai("player",a.x,st.key);
+};
+
+/* ---------- PLAYER ---------- */
+VIEWS.player=(st,lista,key)=>{
+ if(!lista)return vai("home");
+ let i=0,serie=1;const res=[],t0=Date.now();
+ const fig=(id,v)=>`<div class="fig"><img src="img/${id}-${v+1}.jpg" alt="${esc(EX[id].n)}" onerror="this.parentNode.textContent='Immagine in arrivo dal programma'"></div>`;
+ const mostra=()=>{
+  stopTimers();const x=lista[i],e=EX[x.id],vv=e.v[x.v]||e.v[0];
+  head(`${i+1} di ${lista.length}`);
+  app.innerHTML=`<div class="card">${fig(x.id,x.v)}
+  <p></p><span class="pill">${esc(vv.tag)}</span>
+  <h2 style="margin-top:8px">${esc(e.n)}</h2><div class="muted">${esc(vv.t)} · ${esc(vv.m)}</div>
+  ${e.nota?`<div class="alert warn">${esc(e.nota)}</div>`:""}
+  <ul class="cl">${vv.s.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>
+  <div class="muted"><b>Attenta a:</b> ${vv.e.map(esc).join(" ")}</div></div>
+  <div class="card" id="zona"></div>`;
+  zonaSerie();parla(`${e.n}. ${x.sets} serie da ${x.reps}. ${vv.s[0]}`);
+ };
+ const zonaSerie=()=>{
+  const x=lista[i];
+  $("zona").innerHTML=`<div class="big">${serie}<span style="font-size:24px;color:var(--soft)"> / ${x.sets}</span></div>
+  <p class="muted" style="text-align:center">Serie · ${esc(x.reps)}</p>
+  ${x.sec?`<button class="sec" id="bLav" style="width:100%">Tenuta ${x.sec} secondi</button><p></p>`:""}
+  <button class="co" id="bFatta" style="width:100%">Serie fatta</button>
+  <div class="row" style="margin-top:10px"><button class="ghost" id="bPrev">‹ Indietro</button><button class="ghost" id="bSalta">Salta ›</button></div>`;
+  $("bFatta").onclick=()=>serie<x.sets?recupero(x.rest):fineEsercizio();
+  $("bSalta").onclick=()=>{res.push({id:x.id,saltato:true});avanti()};
+  $("bPrev").onclick=()=>{if(i>0){i--;serie=1;res.pop();mostra()}};
+  if(x.sec)$("bLav").onclick=()=>conta(x.sec,"Tieni",()=>{bip(660);parla("Fine tenuta")});
+ };
+ const conta=(sec,lab,fine)=>{
+  stopTimers();let t=sec;
+  $("zona").innerHTML=`<div class="big" id="tt">${mmss(t)}</div><p class="muted" style="text-align:center">${esc(lab)}</p><div class="bar"><i id="tb" style="width:100%"></i></div><p></p><button class="sec" id="bStop" style="width:100%">Avanti</button>`;
+  parla(lab+" "+sec+" secondi");
+  const iv=setInterval(()=>{t--;$("tt").textContent=mmss(t);$("tb").style.width=(t/sec*100)+"%";if(t<=3&&t>0)bip(t===1?990:770,120);if(t<=0){clearInterval(iv);fine()}},1000);timers.push(iv);
+  $("bStop").onclick=()=>{clearInterval(iv);fine()};
+ };
+ const recupero=r=>conta(r,"Recupero",()=>{serie++;bip(990,250);parla("Serie "+serie+". Vai");zonaSerie()});
+ const fineEsercizio=()=>{
+  const x=lista[i];
+  $("zona").innerHTML=`<h3>Com'è andata?</h3>
+  <label for="inCar">Carico usato (kg o elastico)</label><input id="inCar" placeholder="es. 4 kg, elastico verde" value="${esc(ultimoCarico(x.id))}">
+  <label>Fastidio durante (0-10)</label><div class="scale" id="scF">${[0,1,2,3,4,5,6,7].map(v=>`<button data-v="${v}" class="${v===0?"on":""}">${v}</button>`).join("")}</div>
+  <label><input type="checkbox" id="cbOk" checked style="width:auto;min-height:0;margin-right:8px">Tutte le ripetizioni pulite</label>
+  <p></p><button class="co" id="bNext" style="width:100%">${i<lista.length-1?"Prossimo esercizio":"Finisci"}</button>`;
+  let f=0;$("scF").onclick=e=>{const b=e.target.closest("button");if(!b)return;f=+b.dataset.v;$("scF").querySelectorAll("button").forEach(z=>z.classList.toggle("on",z===b))};
+  $("bNext").onclick=()=>{res.push({id:x.id,v:x.v,carico:$("inCar").value.trim(),fastidio:f,ok:$("cbOk").checked});avanti()};
+  parla("Esercizio finito");
+ };
+ const avanti=()=>{i++;serie=1;if(i<lista.length)mostra();else fine()};
+ const fine=()=>{
+  stopTimers();const min=Math.max(1,Math.round((Date.now()-t0)/60000));D.logs.push({data:oggi(),tipo:"forza",key,es:res,min});save();
+  const su=res.filter(r=>r.ok&&!r.saltato&&pulitoDueVolte(r.id)).map(r=>EX[r.id].n);
+  const dolore=res.filter(r=>(r.fastidio|0)>3).map(r=>EX[r.id].n);
+  head("Fatto!");parla("Allenamento finito. Brava.");
+  app.innerHTML=`<div class="card"><h2>Allenamento finito</h2><p class="muted">Salvato nel diario. Ora gambe in alto 5 minuti e acqua.</p>
+  ${su.length?`<div class="alert ok">Puoi aumentare il carico la prossima volta: ${su.map(esc).join(", ")}. Hai fatto tutto pulito due volte di fila.</div>`:""}
+  ${dolore.length?`<div class="alert warn">Fastidio sopra 3 in: ${dolore.map(esc).join(", ")}. Se domani è peggio, la prossima volta usa la versione più facile.</div>`:""}
+  ${D.watch?`<div class="alert ok">Ricordati di fermare l'allenamento sull'Apple Watch.</div>`:`<button class="sec" id="bSal" style="width:100%">Registra in Salute (${min} min)</button><p></p>`}
+  <button data-go="home" style="width:100%">Torna alla home</button></div>`;
+  if($("bSal"))$("bSal").onclick=()=>scorciatoia("Coach forza",min);
+ };
+ mostra();
+};
+const ultimoCarico=id=>{for(let k=D.logs.length-1;k>=0;k--){const r=(D.logs[k].es||[]).find(z=>z.id===id&&z.carico);if(r)return r.carico}return""};
+const pulitoDueVolte=id=>{const v=D.logs.filter(l=>l.tipo==="forza").map(l=>(l.es||[]).find(z=>z.id===id)).filter(Boolean);return v.length>=2&&v.slice(-2).every(z=>z.ok&&!z.saltato)};
+
+/* ---------- COLLO ---------- */
+VIEWS.collo=st=>{
+ head("Collo e trapezio");
+ const c=D.checkin[oggi()],ids=(c&&(c.cervicale|0)>3)?["chin","trapezio"]:COLLO[st?st.f:1];
+ app.innerHTML=`${c&&(c.cervicale|0)>3?`<div class="alert warn">Oggi la cervicale è a ${c.cervicale}/10: solo esercizi dolci.</div>`:""}
+ <div class="card"><p class="muted">Ogni giorno, 10 minuti. Movimenti piccoli e lenti, mai dolore.</p>${ids.map((id,i)=>`<div class="ex"><div class="row"><span class="n">${i+1}</span><div><b>${esc(EX[id].n)}</b><div class="muted">${esc(EX[id].v[0].s.slice(-1)[0])}</div></div><button class="ghost" data-ex="${id}" data-v="0">Scheda</button></div></div>`).join("")}</div>
+ <button class="co" id="bCol" style="width:100%">Avvia guidato</button><p></p><button class="sec" id="bColF" style="width:100%">Segna come fatto</button>`;
+ $("bCol").onclick=()=>vai("guidaCollo",ids);
+ $("bColF").onclick=()=>{D.logs.push({data:oggi(),tipo:"collo"});save();vai("home")};
+};
+VIEWS.guidaCollo=(st,ids)=>{
+ let i=0;
+ const step=()=>{stopTimers();const e=EX[ids[i]],v=e.v[0];head(`${i+1} di ${ids.length}`);
+  app.innerHTML=`<div class="card"><div class="fig"><img src="img/${ids[i]}-1.jpg" alt="${esc(e.n)}" onerror="this.parentNode.textContent='Immagine in arrivo dal programma'"></div><h2 style="margin-top:12px">${esc(e.n)}</h2><ul class="cl">${v.s.map(t=>`<li>${esc(t)}</li>`).join("")}</ul><div class="muted"><b>Attenta a:</b> ${v.e.map(esc).join(" ")}</div></div>
+  <div class="card"><div class="big" id="tt">0:10</div><p class="muted" style="text-align:center" id="tl">Tenuta</p><div class="row"><button class="co" id="bT">Avvia tenuta</button><button class="sec" id="bN">${i<ids.length-1?"Prossimo":"Finito"}</button></div></div>`;
+  parla(e.n+". "+v.s.join(" "));
+  const sec=/30 secondi/.test(v.s.join(" "))?30:/10 secondi/.test(v.s.join(" "))?10:5;$("tt").textContent=mmss(sec);
+  $("bT").onclick=()=>{stopTimers();let t=sec,rip=0;const iv=setInterval(()=>{t--;$("tt").textContent=mmss(t);if(t<=0){rip++;bip(880);t=sec;$("tl").textContent="Ripetizioni: "+rip;parla(String(rip))}},1000);timers.push(iv)};
+  $("bN").onclick=()=>{i++;if(i<ids.length)step();else{D.logs.push({data:oggi(),tipo:"collo"});save();parla("Routine del collo fatta");vai("home")}};
+ };step();
+};
+
+/* ---------- CARDIO ---------- */
+VIEWS.cardio=st=>{
+ head("Cardio da zero");
+ const c0=CARDIO(st?st.w:1),c=D.viaCardio?c0:{min:c0.min,txt:c0.txt.replace(/ Una volta a settimana.*$/,""),int:null};
+ app.innerHTML=`${!D.viaCardio&&c0.int?`<div class="alert warn">Gli intervalli restano spenti finché il cardiologo non ti dà il via libera (pericardite recente, pressione e palpitazioni). Per ora solo cardio moderato. La spunta è nelle Impostazioni.</div>`:""}<div class="card"><span class="pill">Settimana ${st?st.w:1}</span><h2 style="margin-top:8px">${esc(c.min)} minuti</h2><p class="muted">${esc(c.txt)}</p>
+ ${D.watch?`<div class="alert ok">Avvia sull'Apple Watch "Camminata" (o "Cyclette" se pedali) e qui il timer con la voce.</div>`:""}
+ <div class="alert ok">Test del parlare: devi riuscire a parlare, ma non a cantare. Se resti senza fiato, rallenta.</div>
+ <div class="bar"><i style="width:${Math.min(100,(st?st.minCardio:0)/1.5)}%"></i></div><p class="muted">${st?st.minCardio:0} di 150 minuti questa settimana</p></div>
+ <div class="card" id="zc"><div class="big" id="ct">0:00</div><p class="muted" style="text-align:center" id="cl">Pronta?</p>
+  <div class="row"><button class="co" id="bCa">Avvia camminata</button>${c.int?`<button class="sec" id="bCi">Intervalli ${c.int[0]} x</button>`:""}</div>
+  <p></p><button class="ghost" id="bCs" style="width:100%">Ferma e salva</button></div>
+ <div class="alert stop">Dolore al petto, fiato corto che non passa, capogiri o battito irregolare: fermati e chiama il medico.</div>`;
+ let sec=0,mode=null;
+ const tick=()=>{sec++;$("ct").textContent=mmss(sec);
+  if(mode==="int"){const [n,a,b]=c.int,ciclo=a+b,k=Math.floor(sec/ciclo),r=sec%ciclo;if(k>=n){$("cl").textContent="Intervalli finiti, defaticamento";return}
+   if(r===0){bip(990,250);parla("Veloce");$("cl").textContent="Svelto · "+(k+1)+" di "+n}if(r===a){bip(660,250);parla("Lento");$("cl").textContent="Lento · "+(k+1)+" di "+n}}
+  else if(sec%300===0)parla(Math.round(sec/60)+" minuti. Riesci a parlare?")};
+ $("bCa").onclick=()=>{stopTimers();sec=0;mode="cam";$("cl").textContent="Camminata";parla("Si parte. Ritmo in cui riesci a parlare.");timers.push(setInterval(tick,1000))};
+ if(c.int)$("bCi").onclick=()=>{stopTimers();sec=-1;mode="int";parla("Intervalli. Tre minuti di riscaldamento lento, poi ti avviso.");sec=-180;timers.push(setInterval(tick,1000))};
+ $("bCs").onclick=()=>{const m=Math.max(0,Math.round(sec/60));stopTimers();if(m>0&&D.watch){D.logs.push({data:oggi(),tipo:"cardio",min:m});save();vai("home");return}
+  if(m>0){D.logs.push({data:oggi(),tipo:"cardio",min:m});save();
+  $("zc").innerHTML=`<h2>${m} minuti salvati</h2><p class="muted">Vuoi aggiungerli anche ad Apple Salute?</p><button class="sec" id="bSal" style="width:100%">Registra in Salute</button><p></p><button data-go="home" style="width:100%">Torna alla home</button>`;
+  $("bSal").onclick=()=>scorciatoia("Coach cardio",m)}else vai("home")};
+};
+
+/* ---------- LINFATICO ---------- */
+VIEWS.linfatico=st=>{
+ head("Gambe leggere");
+ app.innerHTML=`<div class="card"><p>Pressione leggerissima: muovi solo la pelle, sempre verso l'inguine e il cuore. 10-15 minuti per gamba, meglio la sera con le gambe un po' sollevate.</p>
+ <div class="alert stop">Non farlo con infezioni, febbre, pelle rossa e calda, dolore improvviso al polpaccio (possibile trombosi), problemi di cuore o reni. Se il gonfiore è nuovo, prima fai vedere le gambe al medico.</div>
+ <button class="co" id="bL" style="width:100%">Avvia guidato</button></div>
+ <div class="card">${LINF.map((p,i)=>`<div class="ex"><b>${i+1}. ${esc(p[0])}</b><div class="muted">${esc(p[1])}</div></div>`).join("")}</div>
+ <p class="muted">Aiuta la sensazione di gambe pesanti, ma non scioglie grasso né cellulite: il risultato vero arriva da movimento, dimagrimento e controllo medico.</p>`;
+ $("bL").onclick=()=>{let i=0;const passo=()=>{stopTimers();if(i>=LINF.length){parla("Massaggio finito. Ora l'altra gamba, oppure riposa con le gambe su.");vai("linfatico");return}
+  const[t,d,s]=LINF[i];let r=s;head(`${i+1} di ${LINF.length}`);
+  app.innerHTML=`<div class="card"><h2>${esc(t)}</h2><p>${esc(d)}</p><div class="big" id="lt">${mmss(r)}</div><div class="row"><button class="sec" id="lp">Ripeti la voce</button><button class="co" id="ln">Avanti</button></div></div>`;
+  parla(t+". "+d);$("lp").onclick=()=>parla(d);$("ln").onclick=()=>{i++;passo()};
+  const iv=setInterval(()=>{r--;$("lt").textContent=mmss(r);if(r<=0){bip();i++;passo()}},1000);timers.push(iv)};passo()};
+};
+
+/* ---------- ESERCIZI ---------- */
+VIEWS.esercizi=()=>{
+ head("Esercizi");
+ const gruppi=[...new Set(Object.values(EX).map(e=>e.g))];
+ app.innerHTML=gruppi.map(g=>`<div class="card"><h3>${esc(g)}</h3>${Object.entries(EX).filter(([,e])=>e.g===g).map(([id,e])=>`<div class="ex"><div class="row"><div><b>${esc(e.n)}</b><div class="muted">${e.v.map(v=>esc(v.t)).join(" · ")}</div></div><button class="ghost" data-ex="${id}" data-v="0">Apri</button></div></div>`).join("")}</div>`).join("");
+};
+VIEWS.scheda=(st,id,v)=>{
+ const e=EX[id];if(!e)return vai("esercizi");head(e.n);
+ app.innerHTML=`${e.nota?`<div class="alert warn">${esc(e.nota)}</div>`:""}`+e.v.map((vv,k)=>`<div class="card"><div class="fig"><img src="img/${id}-${k+1}.jpg" alt="${esc(e.n)} ${esc(vv.t)}" onerror="this.parentNode.textContent='${e.man?"Immagine nel manuale grande":"Immagine in arrivo dal programma"}'"></div>
+ <p></p><span class="pill">${esc(vv.tag)}</span><h3 style="margin-top:8px">${esc(vv.t)}</h3><div class="muted">${esc(vv.m)}</div>
+ <ul class="cl">${vv.s.map(t=>`<li>${esc(t)}</li>`).join("")}</ul><div class="muted"><b>Errori comuni:</b> ${vv.e.map(esc).join(" ")}</div>
+ <p></p><button class="sec" data-speak="${esc(vv.s.join(" "))}">Leggimelo</button></div>`).join("");
+};
+
+/* ---------- DIARIO ---------- */
+const CAMPI=[["peso","Peso (kg)","number","0.1"],["vita","Vita (cm)","number","0.5"],["fianchi","Fianchi (cm)","number","0.5"],["coscia","Coscia (cm)","number","0.5"],["caviglia","Caviglia dx (cm)","number","0.5"],["sonno","Sonno (ore)","number","0.5"]];
+VIEWS.diario=()=>{
+ head("Diario");
+ const t=oggi(),d=D.diario.find(x=>x.data===t)||{data:t};
+ const sel=(k,n,opts)=>`<label for="d_${k}">${n}</label><select id="d_${k}">${opts.map(([v,l])=>`<option value="${v}" ${String(d[k]??"")===String(v)?"selected":""}>${l}</option>`).join("")}</select>`;
+ app.innerHTML=`<div class="card"><h3>Oggi</h3>
+ <div class="row">${CAMPI.map(([k,n,ty,stp])=>`<div><label for="d_${k}">${n}</label><input id="d_${k}" type="${ty}" step="${stp}" inputmode="decimal" value="${esc(d[k]??"")}"></div>`).join("")}</div>
+ <div class="row"><div>${sel("gambe","Gambe gonfie",[["",""],[0,"No"],[1,"Poco"],[2,"Abbastanza"],[3,"Molto"]])}</div><div>${sel("energia","Energia",[["",""],[1,"1"],[2,"2"],[3,"3"],[4,"4"],[5,"5"]])}</div></div>
+ <div class="row"><div>${sel("vampate","Vampate",[["",""],[0,"Nessuna"],[1,"1-2"],[2,"3-5"],[3,"Più di 5"]])}</div><div>${sel("ciclo","Ciclo",[["",""],["no","No"],["si","Sì"],["spotting","Spotting"]])}</div></div>
+ <div class="row"><div>${sel("umore","Umore",[["",""],[1,"Giù"],[2,"Così così"],[3,"Bene"],[4,"Ottimo"]])}</div><div>${sel("turno","Turno",[["",""],["riposo","Riposo"],["mattina","Mattina"],["pomeriggio","Pomeriggio"],["notte","Notte"]])}</div></div>
+ <label for="d_note">Note</label><textarea id="d_note" rows="2">${esc(d.note??"")}</textarea>
+ <p></p><button class="co" id="bDs" style="width:100%">Salva</button><p></p><button class="sec" id="bDp" style="width:100%">Manda il peso ad Apple Salute</button>
+ ${d.passi!=null||d.fcRiposo!=null||d.kcalAttive!=null?`<p class="muted">Da Apple Salute: ${[d.passi!=null?d.passi+" passi":"",d.kcalAttive!=null?d.kcalAttive+" kcal attive":"",d.fcRiposo!=null?"FC a riposo "+d.fcRiposo:""].filter(Boolean).join(" · ")}</p>`:""}</div>
+ <div class="card"><h3>Peso</h3><svg class="chart" id="chP"></svg><h3 style="margin-top:12px">Vita</h3><svg class="chart" id="chV"></svg></div>
+ <div class="card"><h3>Foto dei progressi</h3><p class="muted">Restano solo sul tuo telefono.</p><input type="file" accept="image/*" id="inFoto"><p></p><div class="photos" id="ph"></div></div>`;
+ $("bDs").onclick=()=>{const r={data:t};[...CAMPI.map(c=>c[0]),"gambe","energia","vampate","ciclo","umore","turno","note"].forEach(k=>{const v=$("d_"+k).value;if(v!=="")r[k]=CAMPI.some(c=>c[0]===k)||["gambe","energia","vampate","umore"].includes(k)?+v:v});D.diario=D.diario.filter(x=>x.data!==t).concat(r).sort((a,b)=>a.data<b.data?-1:1);save();$("bDs").textContent="Salvato ✓";grafici()};
+ $("bDp").onclick=()=>{const v=$("d_peso").value;if(v)scorciatoia("Coach peso",v);else $("bDp").textContent="Scrivi prima il peso"};
+ const grafici=()=>{linea($("chP"),"peso","kg");linea($("chV"),"vita","cm")};grafici();
+ $("inFoto").onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{const cv=document.createElement("canvas"),k=600/Math.max(im.width,im.height);cv.width=im.width*k;cv.height=im.height*k;cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);fotoSalva({data:t,img:cv.toDataURL("image/jpeg",.8)}).then(fotoMostra)};im.src=URL.createObjectURL(f)};
+ fotoMostra();
+};
+const linea=(svg,k,u)=>{const pts=D.diario.filter(x=>typeof x[k]==="number");const W=svg.clientWidth||320,H=180,p=28;
+ if(pts.length<2){svg.innerHTML=`<text x="10" y="90" fill="#5b6b68" font-size="14">Servono almeno 2 misure</text>`;return}
+ const vs=pts.map(x=>x[k]),mn=Math.min(...vs),mx=Math.max(...vs),r=mx-mn||1,X=i=>p+i*(W-2*p)/(pts.length-1),Y=v=>H-p-(v-mn)/r*(H-2*p);
+ svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+ const diff=(vs.at(-1)-vs[0]).toFixed(1);
+ svg.innerHTML=`<polyline fill="none" stroke="#0f6e68" stroke-width="3" points="${pts.map((x,i)=>X(i)+","+Y(x[k])).join(" ")}"/>${pts.map((x,i)=>`<circle cx="${X(i)}" cy="${Y(x[k])}" r="4" fill="#ff6b4a"/>`).join("")}
+ <text x="${p}" y="16" font-size="13" fill="#5b6b68">${vs[0]} ${u} → ${vs.at(-1)} ${u} (${diff>0?"+":""}${diff})</text>`};
+/* foto in IndexedDB */
+const idb=()=>new Promise((ok,ko)=>{try{const r=indexedDB.open("coach-foto",1);r.onupgradeneeded=()=>r.result.createObjectStore("f",{autoIncrement:true});r.onsuccess=()=>ok(r.result);r.onerror=ko}catch(e){ko(e)}});
+const fotoSalva=o=>idb().then(db=>new Promise(ok=>{const tx=db.transaction("f","readwrite");tx.objectStore("f").add(o);tx.oncomplete=ok})).catch(()=>{});
+const fotoMostra=()=>idb().then(db=>{const out=[];db.transaction("f").objectStore("f").openCursor().onsuccess=e=>{const c=e.target.result;if(c){out.push(c.value);c.continue()}else if($("ph"))$("ph").innerHTML=out.slice(-9).reverse().map(f=>`<div><img src="${f.img}" alt="Foto del ${esc(f.data)}"><div class="muted">${esc(f.data)}</div></div>`).join("")}}).catch(()=>{});
+
+/* ---------- TECNICA (fotocamera, tutto sul telefono) ---------- */
+const PROVE={
+ squat:{n:"Squat alla panca",dove:"Telefono davanti a te, a terra o su una sedia, a 2 metri. Devi vederti intera."},
+ ponte:{n:"Ponte",dove:"Telefono di lato, all'altezza del tappetino, a 2 metri."},
+ muro:{n:"Flessioni al muro",dove:"Telefono di lato, a 2 metri, ti deve vedere dalla testa ai piedi."},
+ collo:{n:"Collo e spalle (doppio mento, retrazione)",dove:"Telefono di lato all'altezza del viso, a 1 metro. Testa e spalle nell'inquadratura."}
+};
+let cam={stream:null,raf:0,lm:null};
+function stopCam(){try{cancelAnimationFrame(cam.raf);cam.stream&&cam.stream.getTracks().forEach(t=>t.stop())}catch(e){}cam.stream=null}
+VIEWS.tecnica=()=>{
+ head("Controllo tecnica");
+ app.innerHTML=`<div class="card"><p>Il telefono guarda i tuoi movimenti e ti avvisa a voce. Il video resta sul telefono: non viene registrato né inviato.</p>
+ <label for="selP">Esercizio</label><select id="selP">${Object.entries(PROVE).map(([k,p])=>`<option value="${k}">${esc(p.n)}</option>`).join("")}</select>
+ <p class="muted" id="dove"></p><button class="co" id="bCam" style="width:100%">Accendi la fotocamera</button></div>
+ <div class="card" id="cz" hidden><div class="camwrap"><video id="vid" playsinline muted></video><canvas id="cv" class="pose"></canvas></div>
+ <div class="cue" id="cue">Mettiti in posizione</div><div class="row" style="margin-top:10px"><div class="big" id="rip" style="font-size:44px">0</div><div class="muted">ripetizioni<br><span id="stat"></span></div></div>
+ <button class="sec" id="bCamS" style="width:100%">Ferma</button></div>`;
+ const upd=()=>$("dove").textContent=PROVE[$("selP").value].dove;upd();$("selP").onchange=upd;
+ $("bCam").onclick=()=>avviaCam($("selP").value);
+ $("bCamS").onclick=()=>{stopCam();$("cz").hidden=true};
+};
+async function avviaCam(tipo){
+ $("cz").hidden=false;const cue=$("cue");cue.textContent="Carico il riconoscimento…";
+ try{
+  if(!cam.lm){const v=await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs");
+   const fs=await v.FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+   cam.lm=await v.PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",delegate:"GPU"},runningMode:"VIDEO",numPoses:1})}
+  cam.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:640,height:480},audio:false});
+ }catch(e){cue.className="cue bad";cue.textContent="La fotocamera non si apre qui. Funziona dall'app installata sulla Home.";return}
+ const vid=$("vid"),cv=$("cv"),ctx=cv.getContext("2d");vid.srcObject=cam.stream;await vid.play();cv.width=vid.videoWidth;cv.height=vid.videoHeight;
+ const an=analizzatore(tipo);let ultimaVoce=0,ultimoMsg="";
+ const loop=()=>{if(!cam.stream)return;const r=cam.lm.detectForVideo(vid,performance.now());ctx.clearRect(0,0,cv.width,cv.height);
+  const p=r.landmarks&&r.landmarks[0];
+  if(p){disegna(ctx,p,cv.width,cv.height);const o=an(p);$("rip").textContent=o.rip;$("stat").textContent=o.stat||"";cue.textContent=o.msg;cue.className="cue"+(o.bad?" bad":"");
+   const now=Date.now();if(o.bad&&(o.msg!==ultimoMsg||now-ultimaVoce>4000)&&now-ultimaVoce>2500){parla(o.msg);ultimaVoce=now;ultimoMsg=o.msg}
+   if(o.nuovaRip)bip(880,90)}
+  else{cue.textContent="Non ti vedo: allontana il telefono";cue.className="cue bad"}
+  cam.raf=requestAnimationFrame(loop)};loop();
+}
+const OSS=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
+function disegna(ctx,p,W,H){ctx.lineWidth=4;ctx.strokeStyle="#7fe0d6";OSS.forEach(([a,b])=>{ctx.beginPath();ctx.moveTo(p[a].x*W,p[a].y*H);ctx.lineTo(p[b].x*W,p[b].y*H);ctx.stroke()});ctx.fillStyle="#ff6b4a";p.forEach((q,i)=>{if(i>10||i===7||i===8){ctx.beginPath();ctx.arc(q.x*W,q.y*H,4,0,7);ctx.fill()}})}
+const ang=(a,b,c)=>{const v1=[a.x-b.x,a.y-b.y],v2=[c.x-b.x,c.y-b.y];return Math.acos(Math.max(-1,Math.min(1,(v1[0]*v2[0]+v1[1]*v2[1])/(Math.hypot(...v1)*Math.hypot(...v2)||1))))*180/Math.PI};
+const lato=p=>(p[11].visibility||0)+(p[23].visibility||0)>=(p[12].visibility||0)+(p[24].visibility||0)?{s:11,e:13,w:15,h:23,k:25,a:27,o:7}:{s:12,e:14,w:16,h:24,k:26,a:28,o:8};
+function analizzatore(tipo){
+ let rip=0,giu=false,base=null;
+ return p=>{
+  let msg="Bene, continua",bad=false,nuovaRip=false,stat="";
+  if(tipo==="squat"){
+   const hw=Math.abs(p[23].x-p[24].x)||.1,kd=Math.abs(p[25].x-p[26].x),ad=Math.abs(p[27].x-p[28].x);
+   const kneeA=(ang(p[23],p[25],p[27])+ang(p[24],p[26],p[28]))/2;stat="ginocchio "+Math.round(kneeA)+"°";
+   if(kneeA<120&&kd<ad*0.8){msg="Ginocchia in fuori, sopra i piedi";bad=true}
+   if(kneeA<120)giu=true;if(giu&&kneeA>160){giu=false;rip++;nuovaRip=true}
+   if(Math.abs(p[11].y-p[12].y)>hw*.35){msg="Spalle dritte, non pendere di lato";bad=true}
+  }else if(tipo==="ponte"){
+   const L=lato(p),hip=ang(p[L.s],p[L.h],p[L.k]);stat="anca "+Math.round(hip)+"°";
+   if(hip>150)giu=true;
+   if(giu&&hip<140){giu=false;rip++;nuovaRip=true}
+   if(p[L.h].y<p[L.s].y-0.02&&p[L.h].y<p[L.k].y-0.04){msg="Troppo in alto: non inarcare, cosce e busto in linea";bad=true}
+  }else if(tipo==="muro"){
+   const L=lato(p),corpo=ang(p[L.s],p[L.h],p[L.a]),gom=ang(p[L.s],p[L.e],p[L.w]);stat="corpo "+Math.round(corpo)+"°";
+   if(corpo<165){msg="Bacino in linea, non portarlo indietro";bad=true}
+   if(Math.abs(p[L.o].x-p[L.s].x)>Math.abs(p[L.s].y-p[L.h].y)*.35){msg="Testa in linea, non spingerla in avanti";bad=true}
+   if(gom<110)giu=true;if(giu&&gom>155){giu=false;rip++;nuovaRip=true}
+  }else{
+   const L=lato(p),sh=(p[11].y+p[12].y)/2,ear=(p[7].y+p[8].y)/2,dist=sh-ear,avanti=Math.abs(p[L.o].x-p[L.s].x);
+   if(!base)base={dist,avanti};base.dist=Math.max(base.dist*.995,dist);
+   stat="testa avanti "+Math.round(avanti*100);
+   if(dist<base.dist*.8){msg="Spalle giù, lontane dalle orecchie";bad=true}
+   else if(avanti>base.avanti*1.25&&avanti>.04){msg="Testa indietro, fai il doppio mento";bad=true}
+   if(avanti<base.avanti*.85)giu=true;if(giu&&avanti>base.avanti*.95){giu=false;rip++;nuovaRip=true}
+  }
+  return{msg,bad,rip,nuovaRip,stat};
+ }
+}
+
+/* ---------- COACH (Claude) ---------- */
+const riassunto=()=>{const st=stato(),t=oggi(),c=D.checkin[t];
+ const ult=D.diario.slice(-7).map(d=>`- ${d.data}: ${["peso","vita","fianchi","coscia","caviglia"].filter(k=>d[k]!=null).map(k=>k+" "+d[k]).join(", ")}${d.gambe!=null?", gambe gonfie "+d.gambe+"/3":""}${d.energia!=null?", energia "+d.energia+"/5":""}${d.vampate!=null?", vampate "+d.vampate:""}${d.ciclo?", ciclo "+d.ciclo:""}${d.sonno!=null?", sonno "+d.sonno+"h":""}${d.passi!=null?", passi "+d.passi:""}${d.fcRiposo!=null?", FC riposo "+d.fcRiposo:""}${d.kcalAttive!=null?", kcal attive "+d.kcalAttive:""}${d.hrv!=null?", HRV "+d.hrv:""}${d.turno?", turno "+d.turno:""}${d.note?", note: "+d.note:""}`).join("\n");
+ const all=D.logs.slice(-8).map(l=>`- ${l.data}: ${l.tipo}${l.key?" "+l.key:""}${l.min?" "+l.min+" min":""}${l.es?" · "+l.es.map(e=>EX[e.id].n+(e.saltato?" (saltato)":`${e.carico?" "+e.carico:""}${e.fastidio?" fastidio "+e.fastidio:""}${e.ok?"":" (non pulito)"}`)).join("; "):""}`).join("\n");
+ const pr=prontezza(),cb=cibo(st);
+ return `Dati dalla mia app di allenamento (${fmt(t)}).
+Stato del corpo oggi: ${pr.liv}${pr.m.length?" ("+pr.m.join(", ")+")":""}. Obiettivo cibo di oggi: ${cb.k} kcal, P ${cb.P} g, C ${cb.C} g, G ${cb.G} g.
+${st?`Fase ${st.f}, settimana ${st.w}. Prossima seduta: ${st.key}. Cardio negli ultimi 7 giorni: ${st.minCardio} min.`:"Programma non ancora iniziato."}
+${c?`Check-in di oggi: energia ${c.energia}/5, cervicale ${c.cervicale}, schiena ${c.schiena}, ginocchio dx ${c.ginocchio}, spalle ${c.spalla}, gambe pesanti ${c.gambe}/3${c.formicolio?", FORMICOLIO/VERTIGINI":""}.`:""}
+Diario ultimi giorni:
+${ult||"- vuoto"}
+Ultimi allenamenti:
+${all||"- nessuno"}
+
+Domanda: `};
+VIEWS.coach=()=>{
+ head("Parla col coach");
+ const r=riassunto();
+ app.innerHTML=`<div class="card"><p>Il coach sei tu che parli con Claude, con la voce. Premi il pulsante: copio i dati di oggi e apro il tuo progetto Coach. Lì incolli e parli.</p>
+ <button class="co" id="bCo" style="width:100%">Copia i dati e apri il coach</button><p class="muted" id="cpOk"></p>
+ <div class="chat">${esc(r)}</div></div>`;
+ $("bCo").onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText(r);ok=true}catch(e){}
+  $("cpOk").textContent=ok?"Copiato. Nel coach tieni premuto e incolla.":"Non sono riuscita a copiare: seleziona il testo qui sotto.";
+  const a=document.createElement("a");a.href=D.coachUrl||"https://claude.ai/projects";a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove()};
+};
+
+/* ---------- IMPOSTAZIONI ---------- */
+VIEWS.impost=()=>{
+ head("Impostazioni");
+ app.innerHTML=`<div class="card"><label for="inS">Primo giorno del programma</label><input type="date" id="inS" value="${esc(D.start||oggi())}">
+ <label><input type="checkbox" id="cbV" ${D.voce?"checked":""} style="width:auto;min-height:0;margin-right:8px">Voce che guida</label>
+ <label><input type="checkbox" id="cbW" ${D.watch?"checked":""} style="width:auto;min-height:0;margin-right:8px">Uso l'Apple Watch per registrare gli allenamenti</label>
+ <label><input type="checkbox" id="cbC" ${D.viaCardio?"checked":""} style="width:auto;min-height:0;margin-right:8px">Il cardiologo mi ha dato il via libera per intervalli e carichi alti</label>
+ <label for="inU">Indirizzo del progetto Coach in Claude</label><input id="inU" value="${esc(D.coachUrl)}" placeholder="https://claude.ai/project/...">
+ <p></p><button id="bSv" style="width:100%">Salva</button></div>
+ <div class="card"><h3>Dati di Apple Salute</h3><p class="muted">L'indirizzo del servizio dati e la chiave segreta, gli stessi messi nei Comandi Rapidi.</p>
+ <label for="inSu">Indirizzo del servizio</label><input id="inSu" value="${esc(CFG.url)}" placeholder="https://coach-dati.....workers.dev">
+ <label for="inSk">Chiave segreta</label><input id="inSk" type="password" value="${esc(CFG.chiave)}" autocomplete="off">
+ <p></p><div class="row"><button class="sec" id="bSs">Salva e prova</button><button class="sec" id="bSr">Recupera i miei dati</button></div><p class="muted" id="sEs"></p></div>
+ <div class="card"><h3>Backup</h3><p class="muted">I dati stanno su questo telefono. Ogni tanto copia il backup in una nota o mandalo a te stessa.</p>
+ <div class="row"><button class="sec" id="bEx">Copia backup</button><button class="sec" id="bIm">Ripristina</button></div>
+ <textarea id="taB" rows="4" placeholder="Incolla qui un backup per ripristinarlo" style="margin-top:10px"></textarea></div>`;
+ $("bSv").onclick=()=>{D.start=$("inS").value||D.start;D.voce=$("cbV").checked;D.watch=$("cbW").checked;D.viaCardio=$("cbC").checked;D.coachUrl=$("inU").value.trim()||"https://claude.ai/projects";save();$("bSv").textContent="Salvato ✓";parla("Voce attiva")};
+ $("bSs").onclick=async()=>{CFG.url=$("inSu").value.trim();CFG.chiave=$("inSk").value.trim();try{localStorage.setItem("coach.servizio",JSON.stringify(CFG))}catch(e){}
+  $("sEs").textContent="Provo…";await sincronizza();$("sEs").textContent=syncErr||("Collegato. Aggiornato alle "+(ultimoSync?ultimoSync.toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"}):""))};
+ $("bSr").onclick=async()=>{try{const r=await fetch(CFG.url.replace(/\/$/,"")+"/stato",{headers:{"X-Chiave":CFG.chiave}});const o=await r.json();if(!o||!Array.isArray(o.logs))throw 0;D=Object.assign(D,o);try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}$("sEs").textContent="Dati recuperati ✓"}catch(e){$("sEs").textContent="Nessun dato salvato nel servizio"}};
+ $("bEx").onclick=async()=>{const s=JSON.stringify(D);$("taB").value=s;try{await navigator.clipboard.writeText(s);$("bEx").textContent="Copiato ✓"}catch(e){$("taB").select()}};
+ $("bIm").onclick=()=>{try{const o=JSON.parse($("taB").value);if(!o||!Array.isArray(o.logs))throw 0;D=Object.assign(D,o);save();$("bIm").textContent="Ripristinato ✓"}catch(e){$("bIm").textContent="Backup non valido"}};
+};
+
+/* navigazione */
+document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g){vai(g.dataset.go);return}
+ const x=e.target.closest("[data-ex]");if(x){vai("scheda",x.dataset.ex,+x.dataset.v);return}
+ const sp=e.target.closest("[data-speak]");if(sp)parla(sp.dataset.speak)});
+render(location.hash.slice(1)&&VIEWS[location.hash.slice(1)]&&!["player","guidaCollo","scheda","seduta"].includes(location.hash.slice(1))?location.hash.slice(1):"home");
+const aggiorna=async()=>{const c=await sincronizza();const v=location.hash.slice(1)||"home";if((c||ultimoSync)&&["home","","diario"].includes(v)&&!document.activeElement?.matches?.("input,textarea,select"))render(v==="diario"?"diario":"home")};
+aggiorna();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")aggiorna()});setInterval(aggiorna,300000);
+try{if("serviceWorker" in navigator&&location.protocol==="https:"&&!/claude/.test(location.host))navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>
