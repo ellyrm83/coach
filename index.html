@@ -247,6 +247,8 @@ const LINF=[
 const K="coach.v1";
 let D={start:null,logs:[],diario:[],checkin:{},voce:true,watch:true,viaCardio:false,coachUrl:"https://claude.ai/projects"};
 try{const s=localStorage.getItem(K);if(s)D=Object.assign(D,JSON.parse(s))}catch(e){}
+/* distorsione caviglia destra, pronto soccorso del 22/12/2026: 6 giorni */
+if(D.infortunio===undefined)D.infortunio={zona:"Caviglia destra",dal:"2026-12-22",fino:"2026-12-28"};
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}try{salvaCloud()}catch(e){}};
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -343,8 +345,15 @@ const parametri=()=>{const d=D.diario.find(x=>x.data===oggi())||{},v=PAR.filter(
  ${(d.allenamenti||[]).length?`<p class="muted" style="margin:6px 0 0">Allenamenti dall'Apple Watch: ${d.allenamenti.map(a=>esc(a.nome)+" "+a.min+" min"+(a.kcal!=null?", "+a.kcal+" kcal":"")+(a.fcMedia!=null?", battito medio "+Math.round(a.fcMedia):"")).join(" · ")}</p>`:""}</div>`};
 
 /* adattamento dal check-in */
+const infAttivo=()=>D.infortunio&&oggi()>=D.infortunio.dal&&oggi()<=D.infortunio.fino;
+const infGiorno=()=>infAttivo()?giorni(D.infortunio.dal,oggi())+1:0;
+const IN_PIEDI=["squat","affondi","polpaccio","hipthrust","lat","abduzione","flessioni","trazione"];
 const adatta=(sess,c)=>{
  const out=[],note=[],pr=prontezza();
+ if(infAttivo()){const g=infGiorno();
+  sess={...sess,warm:"5 minuti da seduta: cerchi con le spalle, respiri lenti, punte del piede sinistro su e giù",x:sess.x.filter(x=>{if(IN_PIEDI.includes(x.id)||(g<=2&&["ponte","ponte1","calci"].includes(x.id))){note.push(EX[x.id].n+": tolto, caviglia destra in riposo.");return false}return true})};
+  if(!sess.x.some(x=>x.id==="deadbug"))sess.x.push(S("deadbug",0,2,"8 per lato"));
+  note.unshift("Caviglia destra (giorno "+g+" di 7): solo esercizi da sdraiata o seduta. Rematore e alzate da seduta, senza caricare il piede.")}
  c=c||{energia:3};
  if(pr.liv==="giallo"&&c.energia>2){c={...c,energia:2};note.push("Dai dati di Salute ("+pr.m.join(", ")+"): oggi intensità ridotta.")}
  const sp=c.spalla|0,gi=c.ginocchio|0,sc=c.schiena|0,ce=c.cervicale|0,en=c.energia||3;
@@ -362,10 +371,16 @@ const adatta=(sess,c)=>{
  if(c.capogiri)note.unshift("Capogiri: oggi solo esercizi da sdraiata o seduta. Alzati piano, prima su un fianco.");
  if(en<=2)note.unshift("Energia bassa: una serie in meno per esercizio e versioni più facili.");
  if(ce>3)note.push("Cervicale a "+ce+"/10: nella routine del collo fai solo chin tuck da supina e trapezio, senza forzare.");
- return{x:out,note};
+ return{x:out,note,warm:sess.warm};
 };
+const _home=()=>0;
 const rosso=c=>c&&(c.formicolio||c.palpitazioni||[c.spalla,c.ginocchio,c.schiena,c.cervicale].some(v=>(v|0)>=7));
 
+const bannerInf=()=>{if(!infAttivo())return"";const g=infGiorno();return`<div class="card" style="border:2px solid var(--coral)"><b>${esc(D.infortunio.zona)}: giorno ${g} di 7</b>
+ <ul style="margin:8px 0 0;padding-left:20px">${g<=2?"<li>Oggi niente carico sul piede: usa le stampelle.</li>":"<li>Carico solo quanto lo tolleri, con le stampelle.</li>"}<li>Ghiaccio 20 minuti più volte al giorno, con un panno: mai a contatto con la pelle.</li><li>Gel antinfiammatorio 1 volta al giorno per 6 giorni.</li><li>Gamba in alto quando sei seduta o sdraiata.</li></ul>
+ <div class="alert stop" style="margin-top:10px">Sei allergica al paracetamolo: non prenderlo, anche se è nella prescrizione. Per il dolore chiedi un'alternativa al medico o al farmacista.</div>
+ <p class="muted" style="margin:6px 0 0">Se dopo 6 giorni fa ancora male: risonanza e visita ortopedica.</p>
+ <button class="ghost" id="bGuarita" style="margin-top:8px">La caviglia sta bene: torna al programma normale</button></div>`};
 /* ============ VISTE ============ */
 const app=$("app");
 const IC={
@@ -397,7 +412,8 @@ function render(v,...a){
 const VIEWS={};
 
 /* ---------- HOME ---------- */
-VIEWS.home=st=>{
+const hookInf=()=>{const b=$("bGuarita");if(b)b.onclick=()=>{D.infortunio=null;save();vai("home")}};
+VIEWS.home=st=>{setTimeout(()=>{if(infAttivo()&&!$("bGuarita")){app.insertAdjacentHTML("afterbegin",bannerInf());hookInf()}},0);
  head("Il mio coach");
  if(!st){app.innerHTML=`<div class="card"><h2>Quando cominci?</h2><p class="muted">Il programma dura 12 settimane in 3 fasi. Scegli il primo giorno: da lì l'app conta le settimane.</p>
  <div class="alert warn">Prima di iniziare: referto della cervicale al fisioterapista, gonfiore alle gambe al medico, diastasi misurata da una fisioterapista del pavimento pelvico.</div>
@@ -408,7 +424,7 @@ VIEWS.home=st=>{
  if(prH.liv==="rosso"&&!st.fattaOggi){cosa=`<h2>Oggi recupero</h2><p class="muted">I dati di Salute dicono che il corpo è stanco: respiri, collo, camminata tranquilla e gambe in alto. La forza la recuperi domani.</p>`;pulsante=`<button class="sec" data-go="seduta">Cosa fare oggi</button>`}
  else if(st.fattaOggi){cosa=`<h2>Forza fatta, brava</h2><p class="muted">Oggi completa con la routine del collo e, se ti va, 10 minuti di camminata.</p>`;pulsante=`<button class="sec" data-go="cardio">Cardio leggero</button>`}
  else if(st.pausa){cosa=`<h2>Oggi niente forza</h2><p class="muted">Ieri hai fatto forza: serve un giorno di pausa. Oggi cardio ${esc(CARDIO(st.w).min)} minuti, poi gambe in alto 5 minuti.</p>`;pulsante=`<button data-go="cardio">Vai al cardio</button>`}
- else{cosa=`<h2>${st.f===1?"Giorno total body":"Giorno "+st.key.slice(1)+" · "+esc(s.t)}</h2><p class="muted">${s.dur} minuti · ${s.x.length} esercizi · prima ${esc(s.warm)}</p>`;pulsante=`<button class="co" data-go="checkin">Comincia l'allenamento</button>`}
+ else{cosa=`<h2>${st.f===1?"Giorno total body":"Giorno "+st.key.slice(1)+" · "+esc(s.t)}</h2><p class="muted">${infAttivo()?"Versione per la caviglia: solo esercizi da sdraiata o seduta":s.dur+" minuti · "+s.x.length+" esercizi · prima "+esc(s.warm)}</p>`;pulsante=`<button class="co" data-go="checkin">Comincia l'allenamento</button>`}
  app.innerHTML=`${IMPORT&&Object.keys(IMPORT).length?`<div class="alert ok">Dati presi da Apple Salute: ${Object.entries(IMPORT).map(([k,v])=>esc({peso:"peso",passi:"passi",sonno:"sonno (ore)",fcRiposo:"battito a riposo",kcalAttive:"kcal attive",hrv:"variabilità cardiaca"}[k]||k)+" "+esc(v)).join(" · ")}</div>`:""}
  <div class="today">${cosa}
   <div class="row" style="margin-top:10px">${pulsante}<button class="sec" data-go="collo">${st.colloOggi?"Collo ✓ fatto":"Collo 10 minuti"}</button></div>
@@ -465,7 +481,7 @@ VIEWS.seduta=st=>{
  const a=adatta(s,c);
  app.innerHTML=`${a.note.length?`<div class="alert warn">${a.note.map(esc).join("<br>")}</div>`:""}
  ${D.watch?`<div class="alert ok">Prima di cominciare avvia sull'Apple Watch l'allenamento "Forza tradizionale". Alla fine fermalo dall'orologio.</div>`:""}
- <div class="card"><div class="row"><div><b>Riscaldamento</b><div class="muted">${esc(s.warm)}</div></div></div></div>
+ <div class="card"><div class="row"><div><b>Riscaldamento</b><div class="muted">${esc(a.warm||s.warm)}</div></div></div></div>
  <div class="card">${a.x.map((x,i)=>{const e=EX[x.id],vv=e.v[x.v]||e.v[0];return`<div class="ex"><div class="row"><span class="n">${i+1}</span><div><b>${esc(e.n)}</b><div class="muted">${esc(vv.t)} · ${x.sets} x ${esc(x.reps)}</div></div><button class="ghost" data-ex="${x.id}" data-v="${x.v}">Scheda</button></div></div>`}).join("")}
  ${s.nota?`<p class="muted">${esc(s.nota)}</p>`:""}</div>
  <button class="co" id="bPlay" style="width:100%">Avvia con timer e voce</button>`;
@@ -563,6 +579,7 @@ VIEWS.guidaCollo=(st,ids)=>{
 /* ---------- CARDIO ---------- */
 VIEWS.cardio=st=>{
  head("Cardio da zero");
+ if(infAttivo()){app.innerHTML=bannerInf()+`<div class="card"><h3>Cardio in pausa</h3><p>Con la caviglia distorta niente camminata né cyclette per ora. Quando riprendi, si ricomincia dal livello più facile.</p></div>`;hookInf();return}
  const c0=CARDIO(st?st.w:1),c=D.viaCardio?c0:{min:c0.min,txt:c0.txt.replace(/ Una volta a settimana.*$/,""),int:null};
  app.innerHTML=`${!D.viaCardio&&c0.int?`<div class="alert warn">Gli intervalli restano spenti finché il cardiologo non ti dà il via libera (pericardite recente, pressione e palpitazioni). Per ora solo cardio moderato. La spunta è nelle Impostazioni.</div>`:""}<div class="card"><span class="pill">Settimana ${st?st.w:1}</span><h2 style="margin-top:8px">${esc(c.min)} minuti</h2><p class="muted">${esc(c.txt)}</p>
  ${D.watch?`<div class="alert ok">Avvia sull'Apple Watch "Camminata" (o "Cyclette" se pedali) e qui il timer con la voce.</div>`:""}
