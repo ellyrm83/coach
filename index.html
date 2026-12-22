@@ -229,7 +229,7 @@ const sincronizza=async()=>{if(!CFG.url||!CFG.chiave)return false;
  try{const r=await fetch(CFG.url.replace(/\/$/,"")+"/salute?giorni=30",{headers:{"X-Chiave":CFG.chiave}});if(!r.ok)throw new Error(r.status);
   const righe=await r.json();let cambiato=false;
   righe.forEach(s=>{const d=D.diario.find(x=>x.data===s.data)||{data:s.data};const prima=JSON.stringify(d);
-   if(s.peso!=null)d.peso=s.peso;if(s.passi!=null)d.passi=s.passi;if(s.sonno!=null)d.sonno=s.sonno;if(s.fc!=null)d.fcRiposo=s.fc;if(s.hrv!=null)d.hrv=s.hrv;if(s.kcal!=null)d.kcalAttive=s.kcal;
+   Object.entries(s).forEach(([k,v])=>{if(v==null||k==="data"||k==="aggiornato")return;d[{fc:"fcRiposo",kcal:"kcalAttive"}[k]||k]=v});
    if(JSON.stringify(d)!==prima){D.diario=D.diario.filter(x=>x.data!==s.data).concat(d);cambiato=true}});
   if(cambiato){D.diario.sort((a,b)=>a.data<b.data?-1:1);save()}
   ultimoSync=new Date();syncErr="";return cambiato}catch(e){syncErr="Servizio dati non raggiungibile";return false}};
@@ -264,9 +264,12 @@ const prontezza=()=>{
  if(d.turno==="notte"||ieri.turno==="notte"){p+=1;m.push("turno di notte")}
  if(d.energia!=null&&d.energia<=2){p+=1;m.push("energia bassa")}
  if((d.gambe|0)>=2){m.push("gambe gonfie: più camminata e pompa del polpaccio")}
- const allarme=d.fcRiposo!=null&&d.fcRiposo>=100;
+ const pS=d.pasMax??d.pas,pD=d.padMax??d.pad;
+ if(pS!=null&&pD!=null){if(pS>=160||pD>=100){p+=2;m.push("pressione alta ("+pS+"/"+pD+")")}else if(pS>=140||pD>=90){p+=1;m.push("pressione un po' alta ("+pS+"/"+pD+")")}}
+ if(d.spo2!=null&&d.spo2<94){p+=2;m.push("ossigeno basso ("+Math.round(d.spo2)+"%)")}
+ const allarme=d.fcRiposo!=null&&d.fcRiposo>=100?"Battito a riposo sopra 100":pS!=null&&(pS>=180||(pD|0)>=110)?"Pressione a "+pS+"/"+pD:d.spo2!=null&&d.spo2<92?"Ossigeno sotto il 92%":"";
  const liv=allarme||p>=4?"rosso":p>=2?"giallo":"verde";
- const dati=d.sonno!=null||d.fcRiposo!=null||d.hrv!=null;
+ const dati=d.sonno!=null||d.fcRiposo!=null||d.hrv!=null||d.pas!=null;
  return{liv,m,allarme,dati};
 };
 const cibo=st=>{
@@ -282,6 +285,13 @@ const cibo=st=>{
  const P=120,G=50,C=Math.round((k-P*4-G*9)/4);
  return{k,P,G,C,m};
 };
+
+/* i miei parametri di oggi, da Salute */
+const PAR=[["peso","Peso","kg"],["passi","Passi",""],["kcalAttive","Kcal attive",""],["minAllenamento","Minuti di esercizio",""],["fcRiposo","Battito a riposo","bpm"],["fcMedia","Battito medio","bpm"],["fcMax","Battito massimo","bpm"],["hrv","Variabilità cardiaca","ms"],["pas","Pressione massima","mmHg"],["pad","Pressione minima","mmHg"],["spo2","Ossigeno","%"],["respiro","Respiri al minuto",""],["sonno","Sonno","ore"],["km","Camminata","km"],["acqua","Acqua","ml"],["grassoCorporeo","Grasso corporeo","%"],["vo2max","VO2 max",""]];
+const parametri=()=>{const d=D.diario.find(x=>x.data===oggi())||{},v=PAR.filter(([k])=>d[k]!=null);if(!v.length&&!(d.allenamenti||[]).length)return"";
+ return`<div class="card"><b>I miei parametri di oggi</b><div class="row" style="margin-top:6px">${v.map(([k,n,u])=>`<div style="flex:1 1 90px"><div style="font-size:18px;font-weight:800;color:var(--teal)">${esc(typeof d[k]==="number"?Math.round(d[k]*10)/10:d[k])}${u?" <span class='muted' style='font-size:12px'>"+u+"</span>":""}</div><div class="muted">${n}</div></div>`).join("")}</div>
+ ${(d.misurePressione||[]).length>1?`<p class="muted" style="margin:6px 0 0">Pressione oggi: ${d.misurePressione.map(x=>esc(x.ora)+" "+x.pas+"/"+x.pad).join(" · ")}</p>`:""}
+ ${(d.allenamenti||[]).length?`<p class="muted" style="margin:6px 0 0">Allenamenti dall'Apple Watch: ${d.allenamenti.map(a=>esc(a.nome)+" "+a.min+" min"+(a.kcal!=null?", "+a.kcal+" kcal":"")+(a.fcMedia!=null?", battito medio "+Math.round(a.fcMedia):"")).join(" · ")}</p>`:""}</div>`};
 
 /* adattamento dal check-in */
 const adatta=(sess,c)=>{
@@ -358,14 +368,17 @@ VIEWS.home=st=>{
   <div class="alert ${col}" style="margin:8px 0">${pr.dati?{verde:"Verde: allenamento normale.",giallo:"Giallo: allenamento più leggero.",rosso:"Rosso: oggi solo recupero."}[pr.liv]:"Nessun dato da Salute oggi: premi Aggiorna da Apple Salute."}${pr.m.length?"<br><span style='font-weight:500'>"+esc(pr.m.join(" · ").replace(/^./,c=>c.toUpperCase()))+"</span>":""}</div>
   ${ultimoSync?`<p class="muted" style="margin:0 0 8px">Dati di Salute aggiornati alle ${ultimoSync.toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})}</p>`:syncErr?`<p class="muted" style="margin:0 0 8px">${esc(syncErr)}</p>`:""}
   <b>Da mettere in Yazio oggi</b><div class="row" style="margin-top:6px;text-align:center">${[["kcal",cb.k],["proteine",cb.P+" g"],["carboidrati",cb.C+" g"],["grassi",cb.G+" g"]].map(([l,v])=>`<div style="flex:1 1 60px"><div style="font-size:22px;font-weight:800;color:var(--teal)">${v}</div><div class="muted">${l}</div></div>`).join("")}</div>
-  <p class="muted" style="margin:6px 0 0">${esc(cb.m.join(" · "))}</p></div>`})()}
+  <p class="muted" style="margin:6px 0 0">${esc(cb.m.join(" · "))}</p>
+  ${(()=>{const d=D.diario.find(x=>x.data===oggi())||{};if(d.kcalCibo==null&&d.proteine==null)return"";
+   return`<p style="margin:8px 0 0"><b>Mangiato finora (da Yazio):</b> ${[d.kcalCibo!=null?Math.round(d.kcalCibo)+" di "+cb.k+" kcal":"",d.proteine!=null?"proteine "+Math.round(d.proteine)+" di "+cb.P+" g":"",d.carbo!=null?"carboidrati "+Math.round(d.carbo)+" g":"",d.grassi!=null?"grassi "+Math.round(d.grassi)+" g":""].filter(Boolean).join(" · ")}</p>`})()}</div>
+  ${parametri()}`})()}
  <div class="card"><div class="row"><div><b>Questa settimana</b><div class="muted">${st.nForza} allenamenti di forza · ${st.minCardio} min di cardio su 150</div></div></div>
   <div class="bar" style="margin-top:8px"><i style="width:${Math.min(100,st.minCardio/1.5)}%"></i></div>
   <button class="ghost" id="bLeggi" style="padding-left:0">Aggiorna da Apple Salute ›</button></div>
  <div class="tiles">
   ${[["checkin","run","Allenamento","Il giorno di oggi, guidato"],["collo","neck","Collo e trapezio","Ogni giorno, 10 minuti"],["cardio","heart","Cardio da zero","Timer e intervalli"],["linfatico","leg","Gambe leggere","Automassaggio guidato"],["tecnica","cam","Controllo tecnica","Con la fotocamera"],["diario","book","Diario","Peso, misure, sintomi"],["esercizi","list","Esercizi","Tutte le schede"],["coach","chat","Parla col coach","Apre Claude"],["impost","gear","Impostazioni","Voce, backup"]].map(([g,i,b,sp],k)=>`<button class="tile${k===7?" hi":""}" data-go="${g}">${IC[i]}<div><b>${b}</b><br><span>${sp}</span></div></button>`).join("")}
  </div>`;
- $("bLeggi").onclick=()=>scorciatoia("Salute in Coach","");
+ $("bLeggi").onclick=async()=>{$("bLeggi").textContent="Aggiorno…";await sincronizza();vai("home")};
 };
 
 /* ---------- CHECK-IN ---------- */
@@ -397,7 +410,7 @@ VIEWS.seduta=st=>{
  <div class="alert stop">Chiama subito il 112 se hai dolore al petto, oppure intorpidimento del viso, difficoltà a parlare, perdita di forza a un braccio o vista offuscata improvvisa.</div><div class="card"><p>Se te la senti: 10 respiri con la pancia e gambe in alto 5 minuti.</p><button class="sec" data-go="home">Torna alla home</button></div>`;return}
  const pr=prontezza();
  if(pr.liv==="rosso"){app.innerHTML=`<div class="alert warn">Oggi il corpo chiede recupero: ${esc(pr.m.join(", "))}. Niente forza.</div>
-  ${pr.allarme?`<div class="alert stop">Battito a riposo sopra 100: con la tua storia (pericardite, palpitazioni) senti il medico oggi stesso. Se hai dolore al petto o fiato corto, chiama il 112.</div>`:""}
+  ${pr.allarme?`<div class="alert stop">${esc(pr.allarme)}: con la tua storia (pericardite, palpitazioni) senti il medico oggi stesso. Se hai dolore al petto o fiato corto, chiama il 112.</div>`:""}
   <div class="card"><h3>Al posto della seduta</h3><ul class="cl"><li>10 respiri con la pancia e pavimento pelvico</li><li>Routine del collo, versione dolce</li><li>${pr.allarme?"Riposo":"Camminata tranquilla 15 minuti"}</li><li>Gambe in alto 5-10 minuti</li></ul><button class="sec" data-go="collo">Collo</button></div>`;return}
  const a=adatta(s,c);
  app.innerHTML=`${a.note.length?`<div class="alert warn">${a.note.map(esc).join("<br>")}</div>`:""}
@@ -567,7 +580,7 @@ VIEWS.diario=()=>{
  ${d.passi!=null||d.fcRiposo!=null||d.kcalAttive!=null?`<p class="muted">Da Apple Salute: ${[d.passi!=null?d.passi+" passi":"",d.kcalAttive!=null?d.kcalAttive+" kcal attive":"",d.fcRiposo!=null?"FC a riposo "+d.fcRiposo:""].filter(Boolean).join(" · ")}</p>`:""}</div>
  <div class="card"><h3>Peso</h3><svg class="chart" id="chP"></svg><h3 style="margin-top:12px">Vita</h3><svg class="chart" id="chV"></svg></div>
  <div class="card"><h3>Foto dei progressi</h3><p class="muted">Restano solo sul tuo telefono.</p><input type="file" accept="image/*" id="inFoto"><p></p><div class="photos" id="ph"></div></div>`;
- $("bDs").onclick=()=>{const r={data:t};[...CAMPI.map(c=>c[0]),"gambe","energia","vampate","ciclo","umore","turno","note"].forEach(k=>{const v=$("d_"+k).value;if(v!=="")r[k]=CAMPI.some(c=>c[0]===k)||["gambe","energia","vampate","umore"].includes(k)?+v:v});D.diario=D.diario.filter(x=>x.data!==t).concat(r).sort((a,b)=>a.data<b.data?-1:1);save();$("bDs").textContent="Salvato ✓";grafici()};
+ $("bDs").onclick=()=>{const r={...(D.diario.find(x=>x.data===t)||{}),data:t};[...CAMPI.map(c=>c[0]),"gambe","energia","vampate","ciclo","umore","turno","note"].forEach(k=>{const v=$("d_"+k).value;delete r[k];if(v!=="")r[k]=CAMPI.some(c=>c[0]===k)||["gambe","energia","vampate","umore"].includes(k)?+v:v});D.diario=D.diario.filter(x=>x.data!==t).concat(r).sort((a,b)=>a.data<b.data?-1:1);save();$("bDs").textContent="Salvato ✓";grafici()};
  $("bDp").onclick=()=>{const v=$("d_peso").value;if(v)scorciatoia("Coach peso",v);else $("bDp").textContent="Scrivi prima il peso"};
  const grafici=()=>{linea($("chP"),"peso","kg");linea($("chV"),"vita","cm")};grafici();
  $("inFoto").onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{const cv=document.createElement("canvas"),k=600/Math.max(im.width,im.height);cv.width=im.width*k;cv.height=im.height*k;cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);fotoSalva({data:t,img:cv.toDataURL("image/jpeg",.8)}).then(fotoMostra)};im.src=URL.createObjectURL(f)};
@@ -662,7 +675,7 @@ function analizzatore(tipo){
 
 /* ---------- COACH (Claude) ---------- */
 const riassunto=()=>{const st=stato(),t=oggi(),c=D.checkin[t];
- const ult=D.diario.slice(-7).map(d=>`- ${d.data}: ${["peso","vita","fianchi","coscia","caviglia"].filter(k=>d[k]!=null).map(k=>k+" "+d[k]).join(", ")}${d.gambe!=null?", gambe gonfie "+d.gambe+"/3":""}${d.energia!=null?", energia "+d.energia+"/5":""}${d.vampate!=null?", vampate "+d.vampate:""}${d.ciclo?", ciclo "+d.ciclo:""}${d.sonno!=null?", sonno "+d.sonno+"h":""}${d.passi!=null?", passi "+d.passi:""}${d.fcRiposo!=null?", FC riposo "+d.fcRiposo:""}${d.kcalAttive!=null?", kcal attive "+d.kcalAttive:""}${d.hrv!=null?", HRV "+d.hrv:""}${d.turno?", turno "+d.turno:""}${d.note?", note: "+d.note:""}`).join("\n");
+ const ult=D.diario.slice(-7).map(d=>`- ${d.data}: ${["peso","vita","fianchi","coscia","caviglia"].filter(k=>d[k]!=null).map(k=>k+" "+d[k]).join(", ")}${d.gambe!=null?", gambe gonfie "+d.gambe+"/3":""}${d.energia!=null?", energia "+d.energia+"/5":""}${d.vampate!=null?", vampate "+d.vampate:""}${d.ciclo?", ciclo "+d.ciclo:""}${d.sonno!=null?", sonno "+d.sonno+"h":""}${d.passi!=null?", passi "+d.passi:""}${d.fcRiposo!=null?", FC riposo "+d.fcRiposo:""}${d.kcalAttive!=null?", kcal attive "+d.kcalAttive:""}${d.hrv!=null?", HRV "+d.hrv:""}${d.pas!=null?", pressione "+d.pas+"/"+d.pad+(d.pasMax>d.pas?" (max "+d.pasMax+"/"+d.padMax+")":""):""}${d.spo2!=null?", ossigeno "+d.spo2+"%":""}${d.fcMax!=null?", FC max "+d.fcMax:""}${d.kcalCibo!=null?", mangiato "+Math.round(d.kcalCibo)+" kcal"+(d.proteine!=null?" P "+Math.round(d.proteine)+" C "+Math.round(d.carbo||0)+" G "+Math.round(d.grassi||0):""):""}${(d.allenamenti||[]).length?", allenamenti watch: "+d.allenamenti.map(a=>a.nome+" "+a.min+" min"+(a.fcMedia?" FC "+Math.round(a.fcMedia):"")).join("; "):""}${d.turno?", turno "+d.turno:""}${d.note?", note: "+d.note:""}`).join("\n");
  const all=D.logs.slice(-8).map(l=>`- ${l.data}: ${l.tipo}${l.key?" "+l.key:""}${l.min?" "+l.min+" min":""}${l.es?" · "+l.es.map(e=>EX[e.id].n+(e.saltato?" (saltato)":`${e.carico?" "+e.carico:""}${e.fastidio?" fastidio "+e.fastidio:""}${e.ok?"":" (non pulito)"}`)).join("; "):""}`).join("\n");
  const pr=prontezza(),cb=cibo(st);
  return `Dati dalla mia app di allenamento (${fmt(t)}).
