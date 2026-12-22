@@ -606,6 +606,7 @@ const CAPI=["Gambe","Glutei","Petto","Dorso","Spalle","Braccia","Addome e fianch
 /* esercizi del programma che hanno le figure nel manuale: una coppia [scheda, versione] per variante */
 const MAPV={squat:[["box-squat","c"],["leg-press","c"]],rematore:[["rematore-al-petto","b"],["pulley-basso","c"]],rematoreman:[["rematore-un-braccio","c"]],hipthrust:[["hip-thrust","c"]],abduzione:[["abduzione-laterale","b"],["abductor-machine","c"]],lat:[["lat-machine","b"]],curltri:[["curl-al-cavo","b"],["pushdown-tricipiti","b"]],tricipiti:[["pushdown-tricipiti","b"]],alzate:[["alzate-laterali","c"]],affondi:[["affondo-indietro","c"]],deadbug:[["dead-bug","c"],["dead-bug","b"]],plank:[["side-plank-facilitato","c"],["side-plank-facilitato","b"]],flessioni:[["piegamenti-al-muro","c"],["piegamenti-inclinati","c"]],ponte:[null,["ponte-per-femorali","b"]]};
 const SPALLA=["alzate-frontali","alzate-laterali","lat-machine","alzata-a-t","reverse-fly","face-pull","pulldown-braccia-tese","panca-inclinata"];
+const DIASTASI=["plank-alla-panca","bear-hold","piegamenti-inclinati","piegamenti-al-muro","dead-bug","camminata-con-peso","pallof-press","leg-press"];
 const TENUTA=["plank-alla-panca","bear-hold","side-plank-facilitato","pallof-press","camminata-con-peso"];
 const PIMG={chin:2,retr:2,isoest:2,isomano:2,headlift:2,prona:2,scapole:2,trapezio:2,pallina:2,respiro:2,trasverso:2,deadbug:2,ponte:2,flessioni:2,trazione:2,torace:2,polpaccio:2,interno:2,ponte1:1};
 const movB=(base,cls="")=>`<div class="mov ${cls}" data-mov><img src="${base}1.jpg" alt="Posizione iniziale" loading="lazy"><img class="fin" src="${base}2.jpg" alt="Posizione finale" loading="lazy"><div class="movbar"><button type="button" data-pos="1">Inizio</button><button type="button" data-pos="2">Fine</button><button type="button" data-pos="play" aria-label="Guarda il movimento">▶︎</button></div></div>`;
@@ -638,6 +639,7 @@ VIEWS.mscheda=(st,id,ver)=>{
   <h3 style="margin-top:14px">Muscoli che lavorano</h3><div class="chips" style="margin-top:6px">${x.m.map(m=>`<span class="chip on red">${esc(m)}</span>`).join("")}</div>
  </div>
  ${SPALLA.includes(id)?`<div class="alert warn">Spalla destra: fallo solo se oggi non fa male, con carico leggero e senza superare l'altezza delle spalle.</div>`:""}
+ ${DIASTASI.includes(id)?`<div class="alert warn">Diastasi 2,5 cm: espira e attiva il trasverso prima di muoverti. Se la pancia fa la "cresta" o si gonfia al centro, fermati e torna alla versione più facile.</div>`:""}
  ${TENUTA.includes(id)?`<div class="alert warn">Con la tua pressione: tenute brevi e respira sempre, non trattenere mai il fiato.</div>`:""}
  ${!prog.length?`<div class="alert">Non è nel tuo programma di 12 settimane: prima di aggiungerlo chiedi al coach o al fisioterapista.</div>`:""}
  <div class="card"><div class="row" style="flex-wrap:nowrap"><h3 style="flex:1 1 auto">Come si fa</h3><button class="sec" id="bGuida" style="flex:0 0 auto">🔊 Guidami</button></div>
