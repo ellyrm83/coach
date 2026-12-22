@@ -380,6 +380,7 @@ const bannerInf=()=>{if(!infAttivo())return"";const g=infGiorno();return`<div cl
  <ul style="margin:8px 0 0;padding-left:20px">${g<=2?"<li>Oggi niente carico sul piede: usa le stampelle.</li>":"<li>Carico solo quanto lo tolleri, con le stampelle.</li>"}<li>Ghiaccio 20 minuti più volte al giorno, con un panno: mai a contatto con la pelle.</li><li>Gel antinfiammatorio 1 volta al giorno per 6 giorni.</li><li>Gamba in alto quando sei seduta o sdraiata.</li></ul>
  <div class="alert stop" style="margin-top:10px">Sei allergica al paracetamolo: non prenderlo, anche se è nella prescrizione. Per il dolore chiedi un'alternativa al medico o al farmacista.</div>
  <p class="muted" style="margin:6px 0 0">Se dopo 6 giorni fa ancora male: risonanza e visita ortopedica.</p>
+ <button class="co" data-go="caviglia" style="width:100%;margin-top:10px">Esercizi per riprendere la caviglia</button>
  <button class="ghost" id="bGuarita" style="margin-top:8px">La caviglia sta bene: torna al programma normale</button></div>`};
 /* ============ VISTE ============ */
 const app=$("app");
@@ -576,6 +577,45 @@ VIEWS.guidaCollo=(st,ids)=>{
  };step();
 };
 
+/* ---------- RIABILITAZIONE CAVIGLIA ---------- */
+const CAV=[
+ {f:1,n:"Pompa della caviglia",d:"20 volte, ogni ora da sveglia",sec:0,s:["Sdraiata, piede in alto su un cuscino.","Porta la punta verso di te, poi spingila lontano.","Movimento lento e ampio quanto puoi senza dolore."],a:"Aiuta a far scendere il gonfiore."},
+ {f:1,n:"Alfabeto con il piede",d:"1 volta, dalla A alla Z",sec:0,s:["Seduta o sdraiata, gamba ferma.","Muovi solo la caviglia e scrivi le lettere con l'alluce.","Lettere piccole, lente."],a:"Se una lettera fa male, falla più piccola."},
+ {f:1,n:"Cerchi lenti",d:"10 per verso",sec:0,s:["Gamba ferma, piede rilassato.","Disegna cerchi lenti con il piede.","10 in un verso, 10 nell'altro."],a:"Nessuno scatto."},
+ {f:1,n:"Dita che afferrano",d:"10 volte, 5 secondi",sec:5,s:["Seduta, piede su un asciugamano a terra, senza peso sopra.","Arriccia le dita come per prendere l'asciugamano.","Tieni 5 secondi e rilascia."],a:"Il tallone resta appoggiato."},
+ {f:1,n:"Isometrie dolci",d:"5 volte per direzione, 5 secondi (dal 2° giorno)",sec:5,s:["Seduta, la mano contro il piede destro.","Spingi il piede contro la mano con poca forza, senza muoverlo: in su, in giù, verso l'interno, verso l'esterno.","Tieni 5 secondi per volta, respirando."],a:"Forza al 30%: deve essere comodo."},
+ {f:2,n:"Elastico in 4 direzioni",d:"2 x 10 per direzione",sec:0,s:["Seduta, gamba tesa, fit band leggera intorno all'avampiede.","Spingi la punta in giù, poi tira verso di te (elastico legato a un mobile), verso l'interno e verso l'esterno.","Torna piano in 3 secondi."],a:"La direzione verso l'esterno è la più importante: è quella che protegge dalle nuove storte."},
+ {f:2,n:"Polpaccio con l'asciugamano",d:"3 volte, 30 secondi",sec:30,s:["Seduta, gamba tesa.","Asciugamano intorno alla pianta, tira piano verso di te.","Senti tirare il polpaccio, non la caviglia."],a:"Tensione leggera, mai dolore."},
+ {f:2,n:"Talloni su da seduta",d:"2 x 15",sec:0,s:["Seduta, piedi a terra.","Solleva i talloni restando sulle punte.","Scendi piano."],a:"Peso diviso sui due piedi."},
+ {f:2,n:"Spostare il peso",d:"10 volte, 5 secondi",sec:5,s:["In piedi tra due sedie o con le stampelle.","Sposta piano il peso sul piede destro, solo fin dove non dà fastidio.","Tieni 5 secondi e torna al centro."],a:"Se hai capogiri, stai vicina al muro."},
+ {f:3,n:"Talloni su in piedi",d:"2 x 12",sec:0,s:["In piedi, mani al muro, peso sui due piedi.","Sali sulle punte in 2 secondi.","Scendi in 3 secondi."],a:"Le caviglie non devono cadere verso l'esterno."},
+ {f:3,n:"Equilibrio su un piede",d:"3 volte, 20 secondi",sec:20,s:["In piedi accanto al muro o allo schienale di una sedia.","Solleva il piede sinistro e resta sul destro.","Le mani sono pronte ad appoggiarsi."],a:"Con i tuoi capogiri: sempre con un appoggio vicino."},
+ {f:3,n:"Camminata tallone-punta",d:"10 passi, 2 volte",sec:0,s:["Lungo il corridoio, accanto al muro.","Metti il tallone davanti alla punta dell'altro piede.","Passi lenti, sguardo avanti."],a:"Una mano sfiora il muro."}];
+const FASI={1:"Giorni 1–2: piede in alto, senza carico",2:"Giorni 3–7: carico con le stampelle quanto lo tolleri",3:"Quando cammini senza stampelle e senza dolore"};
+VIEWS.caviglia=()=>{
+ head("Caviglia destra");const g=infGiorno(),fa=g&&g<=2?1:g?2:3;
+ app.innerHTML=`<div class="alert">${g?"Oggi è il giorno "+g+": fai la <b>fase "+fa+"</b>"+(fa===2?" e continua la pompa della fase 1":"")+".":"La fase di riposo è finita: se cammini bene, fase 3."}</div>
+ <div class="alert warn">Regola del dolore: fino a 3 su 10 va bene, se passa subito. Se il giorno dopo la caviglia è più gonfia, torna alla fase prima.</div>
+ ${[1,2,3].map(f=>`<div class="card" ${f===fa?'style="border:2px solid var(--teal)"':""}><span class="pill${f===fa?" ok":""}">Fase ${f}${f===fa?" · oggi":""}</span><h3 style="margin-top:8px">${FASI[f]}</h3>
+  ${CAV.map((e,i)=>e.f===f?`<div class="ex"><div class="row"><div><b>${esc(e.n)}</b><div class="muted">${esc(e.d)}</div></div><button class="sec" data-cav="${i}" style="flex:0 0 auto">Apri</button></div></div>`:"").join("")}
+  ${f<=fa?`<button class="co" data-cavf="${f}" style="width:100%;margin-top:10px">Guidami nella fase ${f}</button>`:`<p class="muted">Prima di passare a questa fase chiedi al medico o al fisioterapista.</p>`}</div>`).join("")}
+ <div class="alert stop">Vai dal medico se dopo 3 giorni non riesci ancora ad appoggiare il piede, se gonfiore o livido peggiorano, se senti formicolio, o se il polpaccio diventa gonfio, caldo e dolente.</div>`;
+ app.querySelectorAll("[data-cav]").forEach(b=>b.onclick=()=>vai("guidaCav",[+b.dataset.cav]));
+ app.querySelectorAll("[data-cavf]").forEach(b=>b.onclick=()=>{const f=+b.dataset.cavf;vai("guidaCav",CAV.map((e,i)=>e.f===f||(f===2&&i===0)?i:-1).filter(i=>i>=0))});
+};
+VIEWS.guidaCav=(st,ids)=>{
+ ids=ids||[0];let i=0;
+ const step=()=>{stopTimers();const e=CAV[ids[i]];head(`${i+1} di ${ids.length}`);
+  app.innerHTML=`<div class="card"><span class="pill">Fase ${e.f}</span><h2 style="margin-top:10px">${esc(e.n)}</h2><p class="muted" style="margin:0 0 6px">${esc(e.d)}</p>
+  <ol class="steps">${e.s.map(t=>`<li>${esc(t)}</li>`).join("")}</ol><div class="alert" style="margin-top:10px">${esc(e.a)}</div></div>
+  <div class="card">${e.sec?`<div class="big" id="tt">${mmss(e.sec)}</div><p class="muted" style="text-align:center" id="tl">Tenuta</p>`:`<p class="muted" style="text-align:center">Conta tu le ripetizioni, con calma.</p>`}
+  <div class="row">${e.sec?`<button class="co" id="bT">Avvia</button>`:""}<button class="sec" id="bN">${i<ids.length-1?"Prossimo":"Finito"}</button></div></div>`;
+  app.querySelector(".steps").onclick=ev=>{const li=ev.target.closest("li");if(li)li.classList.toggle("done")};
+  parla(e.n+". "+e.d+". "+e.s.join(" "));
+  if(e.sec)$("bT").onclick=()=>{stopTimers();let t=e.sec,rip=0;const iv=setInterval(()=>{t--;$("tt").textContent=mmss(t);if(t<=0){rip++;try{bip(880)}catch(x){}t=e.sec;$("tl").textContent="Fatte: "+rip;parla(String(rip))}},1000);timers.push(iv)};
+  $("bN").onclick=()=>{i++;if(i<ids.length)step();else{D.logs.push({data:oggi(),tipo:"caviglia"});save();parla("Esercizi per la caviglia fatti");vai("caviglia")}};
+ };step();
+};
 /* ---------- CARDIO ---------- */
 VIEWS.cardio=st=>{
  head("Cardio da zero");
@@ -857,7 +897,7 @@ document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g
  const ve=e.target.closest("[data-mver]");if(ve){mVer=ve.dataset.mver;VIEWS.manuale();return}
  const sv=e.target.closest("[data-sver]");if(sv){mVer=sv.dataset.sver;render("mscheda",mCur,mVer);scrollTo(0,0);return}
  const sp=e.target.closest("[data-speak]");if(sp)parla(sp.dataset.speak)});
-render(location.hash.slice(1)&&VIEWS[location.hash.slice(1)]&&!["player","guidaCollo","scheda","seduta","mscheda"].includes(location.hash.slice(1))?location.hash.slice(1):"home");
+render(location.hash.slice(1)&&VIEWS[location.hash.slice(1)]&&!["player","guidaCollo","scheda","seduta","mscheda","guidaCav"].includes(location.hash.slice(1))?location.hash.slice(1):"home");
 const aggiorna=async()=>{const c=await sincronizza();const v=location.hash.slice(1)||"home";if((c||ultimoSync)&&["home","","diario"].includes(v)&&!document.activeElement?.matches?.("input,textarea,select"))render(v==="diario"?"diario":"home")};
 aggiorna();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")aggiorna()});setInterval(aggiorna,300000);
 try{if("serviceWorker" in navigator&&location.protocol==="https:"&&!/claude/.test(location.host))navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
