@@ -127,6 +127,25 @@ ul.xs li::before{content:"✕";position:absolute;left:0;top:6px;width:20px;heigh
 .banner img{width:72px;height:72px;object-fit:contain;background:#fff;border-radius:14px;flex:0 0 auto}
 .banner b{display:block;font-size:17px}.banner span{font-size:13px;font-weight:500;opacity:.9}
 .ex img.mini{flex:0 0 56px;width:56px;height:56px;object-fit:contain;background:#fff;border-radius:12px;border:1px solid #eef3f2}
+body.reelon{overflow:hidden}
+.reel{position:fixed;inset:0;z-index:50;background:radial-gradient(120% 80% at 50% 0%,#1d3f3c 0%,#0b1716 70%);color:#fff;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 14px);gap:12px}
+.rtop{text-align:center;font-size:34px;font-weight:900;letter-spacing:.5px;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+.rtop.rest{color:#fff;font-size:44px}
+.rhead{display:flex;align-items:center;gap:14px}
+.rhead #rA{flex:0 0 128px}
+.anello{width:100%;height:auto;display:block}
+.anello text{font-size:82px;font-weight:900;font-family:inherit}
+.rinfo{display:flex;flex-direction:column;gap:2px}.rinfo b{font-size:20px;line-height:1.2}.rinfo span{color:#a9c9c4;font-size:14px}
+.rfig{position:relative;flex:1 1 auto;background:#fff;border-radius:24px;overflow:hidden;min-height:0}
+.rfig img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.rfig .fin{opacity:0}
+.rmid{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap}
+.rmid .anello{width:min(62vw,280px)}
+.rnext{display:flex;flex-direction:column;align-items:center;gap:6px;background:rgba(255,255,255,.08);border-radius:18px;padding:10px;width:min(70vw,260px)}
+.rnext b{font-size:22px;letter-spacing:1px}.rnext img{width:100%;aspect-ratio:1;object-fit:contain;background:#fff;border-radius:12px}.rnext span{font-size:15px;text-align:center;color:#d8ebe8}
+.rtip{text-align:center;color:#cfe3e0;font-size:16px;min-height:22px}
+.rbar{display:flex;gap:10px;justify-content:center}
+.rbar button{flex:0 0 60px;height:60px;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font-size:22px;padding:0;min-height:0}
+.rbig{font-size:80px}
 .alert:not(.ok):not(.warn):not(.stop){background:#eef4f3;color:var(--soft);font-weight:500}
 </style>
 
@@ -485,8 +504,10 @@ VIEWS.seduta=st=>{
  <div class="card"><div class="row"><div><b>Riscaldamento</b><div class="muted">${esc(a.warm||s.warm)}</div></div></div></div>
  <div class="card">${a.x.map((x,i)=>{const e=EX[x.id],vv=e.v[x.v]||e.v[0];return`<div class="ex"><div class="row"><span class="n">${i+1}</span><div><b>${esc(e.n)}</b><div class="muted">${esc(vv.t)} · ${x.sets} x ${esc(x.reps)}</div></div><button class="ghost" data-ex="${x.id}" data-v="${x.v}">Scheda</button></div></div>`}).join("")}
  ${s.nota?`<p class="muted">${esc(s.nota)}</p>`:""}</div>
- <button class="co" id="bPlay" style="width:100%">Avvia con timer e voce</button>`;
+ <button class="sec" id="bPlay" style="width:100%">Avvia con timer e voce</button>`;
  $("bPlay").onclick=()=>vai("player",a.x,st.key);
+ $("bPlay").insertAdjacentHTML("beforebegin",`<button class="co" id="bReel" style="width:100%;margin-bottom:10px">▶︎ Modalità video con musica</button>`);
+ $("bReel").onclick=()=>vai("reel",a.x,st.key);
 };
 
 /* ---------- PLAYER ---------- */
@@ -615,6 +636,61 @@ VIEWS.guidaCav=(st,ids)=>{
   if(e.sec)$("bT").onclick=()=>{stopTimers();let t=e.sec,rip=0;const iv=setInterval(()=>{t--;$("tt").textContent=mmss(t);if(t<=0){rip++;try{bip(880)}catch(x){}t=e.sec;$("tl").textContent="Fatte: "+rip;parla(String(rip))}},1000);timers.push(iv)};
   $("bN").onclick=()=>{i++;if(i<ids.length)step();else{D.logs.push({data:oggi(),tipo:"caviglia"});save();parla("Esercizi per la caviglia fatti");vai("caviglia")}};
  };step();
+};
+/* ---------- MODALITÀ VIDEO: conto alla rovescia a cerchio, REST e NEXT, musica ---------- */
+const MDB=()=>new Promise((ok,ko)=>{const r=indexedDB.open("coach-musica",1);r.onupgradeneeded=()=>r.result.createObjectStore("m");r.onsuccess=()=>ok(r.result);r.onerror=ko});
+const musicaSalva=async f=>{const db=await MDB();await new Promise(ok=>{const t=db.transaction("m","readwrite");t.objectStore("m").put({blob:f,nome:f.name},"brano");t.oncomplete=ok})};
+const musicaLeggi=async()=>{try{const db=await MDB();return await new Promise(ok=>{const q=db.transaction("m").objectStore("m").get("brano");q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})}catch(e){return null}};
+let audioM=null;
+const musicaPlay=async()=>{const b=await musicaLeggi();if(!b)return false;if(!audioM){audioM=new Audio(URL.createObjectURL(b.blob));audioM.loop=true;audioM.volume=.55}try{await audioM.play();return true}catch(e){return false}};
+const musicaStop=()=>{if(audioM){audioM.pause()}};
+const nRip=r=>{const m=String(r).match(/\d+/);let n=m?+m[0]:10;if(/per (gamba|lato|braccio)/.test(r))n*=2;return Math.min(n,40)};
+const anello=(fr,num,col="#FFD60A")=>{const N=24;let g="";for(let k=0;k<N;k++){const a=(k/N)*2*Math.PI-Math.PI/2,a2=a+(2*Math.PI/N)*.72,R=88,r=70;
+ const p=(an,rr)=>`${100+rr*Math.cos(an)},${100+rr*Math.sin(an)}`;
+ g+=`<path d="M${p(a,R)} A${R},${R} 0 0 1 ${p(a2,R)} L${p(a2,r)} A${r},${r} 0 0 0 ${p(a,r)}Z" fill="${k<Math.round(fr*N)?col:"#5b6866"}"/>`}
+ return`<svg viewBox="0 0 200 200" class="anello">${g}<text x="100" y="100" text-anchor="middle" dominant-baseline="central" fill="${col}">${num}</text></svg>`};
+const miniFig=x=>{const id=x.id,v=x.v||0;if(PIMG[id])return`img/p/${id}-${Math.min(v+1,PIMG[id])}1.jpg`;const m=(MAPV[id]||[])[v]||(MAPV[id]||[]).find(Boolean);return m?`img/m/${m[0]}-${m[1]}1.jpg`:"icon-192.png"};
+const fineFig=x=>miniFig(x).replace(/1\.jpg$/,"2.jpg");
+VIEWS.reel=(st,lista,key)=>{
+ if(!lista||!lista.length)return vai("home");
+ let i=0,serie=1,pausa=false,tick=null;const t0=Date.now(),TEMPO0=4;
+ document.body.classList.add("reelon");
+ const ov=document.createElement("div");ov.className="reel";document.body.appendChild(ov);
+ const chiudi=()=>{clearInterval(tick);musicaStop();try{speechSynthesis.cancel()}catch(e){}ov.remove();document.body.classList.remove("reelon")};
+ const barra=()=>`<div class="rbar"><button id="rX" aria-label="Chiudi">✕</button><button id="rM" aria-label="Musica">🎵</button><button id="rP" aria-label="Pausa">${pausa?"▶︎":"❚❚"}</button><button id="rS" aria-label="Salta">⏭</button></div>`;
+ const lega=()=>{$("rX").onclick=()=>{chiudi();vai("seduta")};$("rP").onclick=()=>{pausa=!pausa;$("rP").textContent=pausa?"▶︎":"❚❚";pausa?musicaStop():musicaPlay()};$("rS").onclick=()=>prossimo(true);
+  $("rM").onclick=()=>{const f=document.createElement("input");f.type="file";f.accept="audio/*";f.onchange=async()=>{if(f.files[0]){await musicaSalva(f.files[0]);audioM=null;musicaPlay()}};f.click()}};
+ const loop=(sec,ogni,fine)=>{clearInterval(tick);let t=sec*10;tick=setInterval(()=>{if(pausa)return;t--;ogni(t/10);if(t<=0){clearInterval(tick);fine()}},100)};
+ const conto3=fine=>{const x=lista[i];ov.innerHTML=`<div class="rtop">Si parte</div><div class="rmid">${anello(1,3,"#fff")}<div class="rnext"><b>NEXT</b><img src="${miniFig(x)}" alt=""><span>${esc(EX[x.id].n)}</span></div></div>${barra()}`;lega();
+  parla(EX[x.id].n);let c=3;loop(3,s=>{const n=Math.ceil(s);if(n!==c&&n>0){c=n;bip(770,120);ov.querySelector(".anello").outerHTML=anello(n/3,n,"#fff")}},()=>{bip(990,250);lavoro()})};
+ const lavoro=()=>{const x=lista[i],e=EX[x.id],vv=e.v[x.v]||e.v[0],tenuta=!!x.sec,tot=tenuta?x.sec:nRip(x.reps),TEMPO=["respiro","trasverso"].includes(x.id)?6:TEMPO0,dur=tenuta?x.sec:tot*TEMPO;
+  ov.innerHTML=`<div class="rtop">${tenuta?x.sec+" sec":esc(String(x.reps))} × ${x.sets} serie</div>
+  <div class="rhead"><div id="rA">${anello(1,tot)}</div><div class="rinfo"><b>${esc(e.n)}</b><span>${esc(vv.t)}</span><span>Serie ${serie} di ${x.sets}</span></div></div>
+  <div class="rfig"><img src="${miniFig(x)}" alt="Posizione iniziale"><img class="fin" id="rFin" src="${fineFig(x)}" alt="Posizione finale"></div>
+  <div class="rtip">${esc(vv.s[0]||"")}</div>${barra()}`;lega();
+  parla(serie===1?e.n+". "+(vv.s[0]||""):"Serie "+serie);
+  let last=tot;const fin=$("rFin");
+  loop(dur,s=>{const fatto=dur-s;
+   if(tenuta){const n=Math.ceil(s);if(n!==last){last=n;$("rA").innerHTML=anello(s/dur,n);if(n<=3&&n>0)bip(770,90)}}
+   else{const rep=Math.floor(fatto/TEMPO),fase=(fatto%TEMPO)/TEMPO;fin.style.opacity=fase<.5?Math.min(1,fase*4):Math.max(0,(1-fase)*4-1);
+    const n=tot-rep;if(n!==last){last=n;$("rA").innerHTML=anello(n/tot,n);bip(n<=3?990:660,80)}}},
+   ()=>{bip(990,300);serie<x.sets?riposo(x.rest||60,false):riposo(i<lista.length-1?Math.max(45,x.rest||60):0,true)})};
+ const riposo=(sec,cambio)=>{if(!sec){return fineTutto()}
+  const nx=cambio?lista[i+1]:lista[i];
+  ov.innerHTML=`<div class="rtop rest">REST</div><div class="rmid">${anello(1,sec,"#fff")}<div class="rnext"><b>NEXT</b><img src="${miniFig(nx)}" alt=""><span>${esc(EX[nx.id].n)}${cambio?"":" · serie "+(serie+1)}</span></div></div>
+  <div class="rtip">Respira con calma. Bevi un sorso d'acqua.</div>${barra()}`;lega();
+  parla(cambio?"Recupero. Poi "+EX[nx.id].n:"Recupero");let last=sec;
+  loop(sec,s=>{const n=Math.ceil(s);if(n!==last){last=n;ov.querySelector(".anello").outerHTML=anello(s/sec,n,"#fff");if(n<=3&&n>0)bip(770,110)}},
+   ()=>{bip(990,250);if(cambio){i++;serie=1}else serie++;lavoro()})};
+ const prossimo=salta=>{clearInterval(tick);if(i<lista.length-1){i++;serie=1;conto3()}else fineTutto()};
+ const fineTutto=()=>{clearInterval(tick);const min=Math.max(1,Math.round((Date.now()-t0)/60000));
+  ov.innerHTML=`<div class="rtop">Fatto!</div><div class="rmid" style="flex-direction:column;gap:16px"><div class="rbig">🎉</div><p style="color:#fff;font-size:20px;text-align:center;margin:0">${min} minuti · ${lista.length} esercizi</p>
+  <p style="color:#cfe3e0;text-align:center;margin:0">Fastidio più alto durante (0-10)</p><div class="scale" id="rF">${[0,1,2,3,4,5,6,7].map(v=>`<button data-v="${v}" class="${v===0?"on":""}">${v}</button>`).join("")}</div>
+  <button class="co" id="rOk" style="width:100%;max-width:360px">Salva e chiudi</button></div>`;
+  parla("Allenamento finito. Brava.");let f=0;
+  $("rF").onclick=ev=>{const b=ev.target.closest("button");if(!b)return;f=+b.dataset.v;$("rF").querySelectorAll("button").forEach(z=>z.classList.toggle("on",z===b))};
+  $("rOk").onclick=()=>{D.logs.push({data:oggi(),tipo:"forza",key,modo:"video",min,es:lista.map(x=>({id:x.id,v:x.v,fastidio:f}))});save();chiudi();vai("home")}};
+ musicaPlay();conto3();
 };
 /* ---------- CARDIO ---------- */
 VIEWS.cardio=st=>{
@@ -897,7 +973,7 @@ document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g
  const ve=e.target.closest("[data-mver]");if(ve){mVer=ve.dataset.mver;VIEWS.manuale();return}
  const sv=e.target.closest("[data-sver]");if(sv){mVer=sv.dataset.sver;render("mscheda",mCur,mVer);scrollTo(0,0);return}
  const sp=e.target.closest("[data-speak]");if(sp)parla(sp.dataset.speak)});
-render(location.hash.slice(1)&&VIEWS[location.hash.slice(1)]&&!["player","guidaCollo","scheda","seduta","mscheda","guidaCav"].includes(location.hash.slice(1))?location.hash.slice(1):"home");
+render(location.hash.slice(1)&&VIEWS[location.hash.slice(1)]&&!["player","guidaCollo","scheda","seduta","mscheda","guidaCav","reel"].includes(location.hash.slice(1))?location.hash.slice(1):"home");
 const aggiorna=async()=>{const c=await sincronizza();const v=location.hash.slice(1)||"home";if((c||ultimoSync)&&["home","","diario"].includes(v)&&!document.activeElement?.matches?.("input,textarea,select"))render(v==="diario"?"diario":"home")};
 aggiorna();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")aggiorna()});setInterval(aggiorna,300000);
 try{if("serviceWorker" in navigator&&location.protocol==="https:"&&!/claude/.test(location.host))navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
