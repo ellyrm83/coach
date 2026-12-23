@@ -501,12 +501,12 @@ VIEWS.seduta=st=>{
  const a=adatta(s,c);
  app.innerHTML=`${a.note.length?`<div class="alert warn">${a.note.map(esc).join("<br>")}</div>`:""}
  ${D.watch?`<div class="alert ok">Prima di cominciare avvia sull'Apple Watch l'allenamento "Forza tradizionale". Alla fine fermalo dall'orologio.</div>`:""}
+ <button class="co" id="bReel" style="width:100%;margin:6px 0 12px;min-height:60px;font-size:18px">▶︎ Modalità video con musica</button>
  <div class="card"><div class="row"><div><b>Riscaldamento</b><div class="muted">${esc(a.warm||s.warm)}</div></div></div></div>
- <div class="card">${a.x.map((x,i)=>{const e=EX[x.id],vv=e.v[x.v]||e.v[0];return`<div class="ex"><div class="row"><span class="n">${i+1}</span><div><b>${esc(e.n)}</b><div class="muted">${esc(vv.t)} · ${x.sets} x ${esc(x.reps)}</div></div><button class="ghost" data-ex="${x.id}" data-v="${x.v}">Scheda</button></div></div>`}).join("")}
+ <div class="card">${a.x.map((x,i)=>{const e=EX[x.id],vv=e.v[x.v]||e.v[0];return`<div class="ex"><div class="row"><img class="mini" src="${miniFig(x)}" alt="" loading="lazy"><div><b>${i+1}. ${esc(e.n)}</b><div class="muted">${esc(vv.t)} · ${x.sets} x ${esc(x.reps)}</div></div><button class="ghost" data-ex="${x.id}" data-v="${x.v}">Scheda</button></div></div>`}).join("")}
  ${s.nota?`<p class="muted">${esc(s.nota)}</p>`:""}</div>
  <button class="sec" id="bPlay" style="width:100%">Avvia con timer e voce</button>`;
  $("bPlay").onclick=()=>vai("player",a.x,st.key);
- $("bPlay").insertAdjacentHTML("beforebegin",`<button class="co" id="bReel" style="width:100%;margin-bottom:10px">▶︎ Modalità video con musica</button>`);
  $("bReel").onclick=()=>vai("reel",a.x,st.key);
 };
 
