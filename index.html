@@ -128,7 +128,22 @@ ul.xs li::before{content:"✕";position:absolute;left:0;top:6px;width:20px;heigh
 .banner b{display:block;font-size:17px}.banner span{font-size:13px;font-weight:500;opacity:.9}
 .ex img.mini{flex:0 0 56px;width:56px;height:56px;object-fit:contain;background:#fff;border-radius:12px;border:1px solid #eef3f2}
 body.reelon{overflow:hidden}
-.reel{position:fixed;inset:0;z-index:50;background:radial-gradient(120% 80% at 50% 0%,#1d3f3c 0%,#0b1716 70%);color:#fff;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 14px);gap:12px}
+.reel{position:fixed;inset:0;z-index:50;background:#fff;color:#14201f;display:flex;flex-direction:column;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 14px);gap:10px;overflow:hidden}
+.rstage{position:absolute;inset:0;background:#fff;transform-origin:50% 60%}
+.rstage img{position:absolute;inset:12% 0 14%;width:100%;height:74%;object-fit:contain}
+.rstage .fin{opacity:0}.rstage.dim{opacity:.35}
+.rhud{position:relative;display:flex;align-items:center;gap:12px}
+.rhud.rest{justify-content:space-between;align-items:flex-start}
+.rring{flex:0 0 92px;width:92px;background:#14201f;border-radius:50%;padding:4px}
+.rname{display:flex;flex-direction:column}.rname b{font-size:22px;line-height:1.15}.rname span{color:#5b6866;font-size:15px;font-weight:600}
+.rnx{display:flex;flex-direction:column;gap:4px;width:42%}.rnx img{width:100%;aspect-ratio:1;object-fit:contain;background:#f3f6f5;border-radius:14px;border:1px solid #e3ecea}
+.rnx span{font-size:13px;color:#5b6866;font-style:italic}.rnx b{font-size:16px;line-height:1.2}
+.rrest{position:relative;text-align:center;font-size:46px;font-weight:900;color:#14201f;letter-spacing:1px}
+.rtitle{position:relative;text-align:center;margin-top:6vh}.rtitle b{display:block;font-size:34px;font-weight:900;text-transform:uppercase;line-height:1.1}.rtitle span{font-style:italic;color:#5b6866;font-size:17px}
+.rgo{position:absolute;left:0;right:0;top:42%;text-align:center;font-size:110px;font-weight:900;color:#14201f;text-shadow:0 4px 0 rgba(0,0,0,.08);pointer-events:none}
+.rgo.go{color:#ff3b6b;animation:gofade 1.2s ease-out forwards}
+@keyframes gofade{0%{transform:scale(.6);opacity:0}25%{transform:scale(1.1);opacity:1}70%{opacity:1}100%{transform:scale(1);opacity:0}}
+.reel .rsu{position:absolute;right:14px;top:calc(env(safe-area-inset-top) + 120px)}
 .rtop{text-align:center;font-size:34px;font-weight:900;letter-spacing:.5px;text-shadow:0 2px 0 rgba(0,0,0,.35)}
 .rtop.rest{color:#fff;font-size:44px}
 .rhead{display:flex;align-items:center;gap:14px}
@@ -143,9 +158,9 @@ body.reelon{overflow:hidden}
 .rmid .anello{width:min(62vw,280px)}
 .rnext{display:flex;flex-direction:column;align-items:center;gap:6px;background:rgba(255,255,255,.08);border-radius:18px;padding:10px;width:min(70vw,260px)}
 .rnext b{font-size:22px;letter-spacing:1px}.rnext img{width:100%;aspect-ratio:1;object-fit:contain;background:#fff;border-radius:12px}.rnext span{font-size:15px;text-align:center;color:#d8ebe8}
-.rtip{text-align:center;color:#cfe3e0;font-size:16px;min-height:22px}
+.rtip{position:relative;text-align:center;color:#14201f;font-size:16px;font-weight:600;min-height:22px;background:rgba(255,255,255,.85);border-radius:14px;padding:6px 10px;margin-top:auto}
 .rbar{display:flex;gap:10px;justify-content:center}
-.rbar button{flex:0 0 60px;height:60px;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font-size:22px;padding:0;min-height:0}
+.rbar{position:relative}.rbar button{flex:0 0 58px;height:58px;border-radius:50%;background:#14201f;color:#fff;font-size:22px;padding:0;min-height:0;opacity:.9}
 .rbig{font-size:80px}
 .alert:not(.ok):not(.warn):not(.stop){background:#eef4f3;color:var(--soft);font-weight:500}
 </style>
@@ -699,14 +714,16 @@ VIEWS.reel=(st,lista,key)=>{
  /* fase: dura "dur" secondi a partire da "da" (orologio della musica) */
  const fase=(da,dur,ogni,fine)=>{cancelAnimationFrame(raf);const f=()=>{const t=A.currentTime-da;ogni(Math.max(0,t));if(t>=dur){fine();return}raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)};
  const inizio=()=>{const b=suonoFile?A.currentTime+.05:G.battuta();return b-A.currentTime<.4?b+BAR/4*0:b};
- const conto3=()=>{const x=lista[i];G.set(0);ov.innerHTML=`<div class="rtop">Si parte</div><div class="rmid"><div id="rC">${anello(1,3,"#fff")}</div><div class="rnext"><b>NEXT</b><img src="${miniFig(x)}" alt=""><span>${esc(EX[x.id].n)}</span></div></div>${barra()}`;lega();
+ const conto3=()=>{const x=lista[i];G.set(0);
+  ov.innerHTML=`<div class="rstage"><img src="${miniFig(x)}" alt=""></div><div class="rtitle"><b>${esc(i===0?((document.querySelector(".top h1")||{}).textContent||"Il mio allenamento"):EX[x.id].n)}</b><span>${i===0?esc(EX[x.id].n):"Prossimo esercizio"}</span></div><div class="rgo" id="rGo"></div>${barra()}`;lega();
   parla(EX[x.id].n);const da=inizio()+BAR;let c=4;
-  fase(A.currentTime,da-A.currentTime,t=>{const rim=da-A.currentTime,n=Math.ceil(rim/(BAR/4));if(n<=3&&n!==c&&n>0){c=n;tick(770);$("rC").innerHTML=anello(n/3,n,"#fff")}},()=>lavoro(da))};
+  fase(A.currentTime,da-A.currentTime,t=>{const rim=da-A.currentTime,n=Math.ceil(rim/(BAR/4));if(n<=3&&n!==c&&n>0){c=n;tick(770);$("rGo").textContent=n}},()=>{$("rGo").textContent="GO!";$("rGo").classList.add("go");tick(990);lavoro(da)})};
  const lavoro=da=>{const x=lista[i],e=EX[x.id],vv=e.v[x.v]||e.v[0],tenuta=!!x.sec,lento=["respiro","trasverso"].includes(x.id),R=lento?BAR*3:BAR*2,tot=tenuta?x.sec:nRip(x.reps),dur=tenuta?x.sec:tot*R;
   G.set(1);
-  ov.innerHTML=`<div class="rtop">${tenuta?x.sec+" sec":esc(String(x.reps))} × ${x.sets} serie</div>
-  <div class="rhead"><div id="rA">${anello(1,tot)}</div><div class="rinfo"><b>${esc(e.n)}</b><span>${esc(vv.t)}</span><span>Serie ${serie} di ${x.sets}</span></div></div>
-  <div class="rfig" id="rF"><img src="${miniFig(x)}" alt="Posizione iniziale"><img class="fin" id="rFin" src="${fineFig(x)}" alt="Posizione finale"><div class="rsu" id="rSu">${tenuta?"Tieni":"Su"}</div></div>
+  const go=ov.querySelector(".rgo.go");
+  ov.innerHTML=`<div class="rstage" id="rF"><img src="${miniFig(x)}" alt="Posizione iniziale"><img class="fin" id="rFin" src="${fineFig(x)}" alt="Posizione finale"></div>
+  <div class="rhud"><div class="rring" id="rA">${anello(1,tot)}</div><div class="rname"><b>${esc(e.n)}</b><span>${tenuta?x.sec+" sec":esc(String(x.reps))} · serie ${serie} di ${x.sets}</span></div></div>
+  <div class="rsu" id="rSu">${tenuta?"Tieni":"Su"}</div>${serie===1&&i===0?`<div class="rgo go">GO!</div>`:""}
   <div class="rtip">${esc(vv.s[0]||"")}</div>${barra()}`;lega();
   parla(serie===1?e.n:"Serie "+serie);
   let last=tot,lab="";const fin=$("rFin"),su=$("rSu"),im=$("rF");
@@ -715,16 +732,17 @@ VIEWS.reel=(st,lista,key)=>{
    const rep=Math.min(tot-1,Math.floor(t/R)),p=(t%R)/R;
    /* metà ripetizione a salire, metà a scendere, con una breve pausa in cima */
    const o=p<.45?easeIO(p/.45):p<.55?1:1-easeIO((p-.55)/.45);
-   fin.style.opacity=o.toFixed(3);im.style.transform=`scale(${(1+o*.02).toFixed(4)})`;
+   fin.style.opacity=o.toFixed(3);im.style.transform=`scale(${(1+o*.015).toFixed(4)})`;
    const l=p<.5?"Su":"Giù";if(l!==lab){lab=l;su.textContent=l}
    const n=tot-rep;if(n!==last){last=n;$("rA").innerHTML=anello(n/tot,n);if(n<=3)tick(990)}},
    ()=>{tick(990);const fineEs=serie>=x.sets;if(fineEs&&i>=lista.length-1)return fineTutto();riposo(x.rest||60,fineEs,da+dur)})};
  const riposo=(sec,cambio,da)=>{const nx=cambio?lista[i+1]:lista[i];G.set(0);
   sec=Math.round(sec/BAR)*BAR;
-  ov.innerHTML=`<div class="rtop rest">REST</div><div class="rmid"><div id="rC">${anello(1,Math.round(sec),"#fff")}</div><div class="rnext"><b>NEXT</b><img src="${miniFig(nx)}" alt=""><span>${esc(EX[nx.id].n)}${cambio?"":" · serie "+(serie+1)}</span></div></div>
-  <div class="rtip">Respira con calma. Bevi un sorso d'acqua.</div>${barra()}`;lega();
+  ov.innerHTML=`<div class="rstage dim"><img src="${miniFig(lista[i])}" alt=""></div>
+  <div class="rhud rest"><div class="rnx"><img src="${miniFig(nx)}" alt=""><span>Prossimo esercizio</span><b>${esc(EX[nx.id].n)}${cambio?"":" · serie "+(serie+1)}</b></div><div class="rring" id="rC">${anello(1,Math.round(sec),"#34C759")}</div></div>
+  <div class="rrest">Recupero</div><div class="rtip">Respira con calma. Bevi un sorso d'acqua.</div>${barra()}`;lega();
   parla(cambio?"Recupero. Poi "+EX[nx.id].n:"Recupero");let last=0;
-  fase(da,sec,t=>{const n=Math.ceil(sec-t);if(n!==last){last=n;$("rC").innerHTML=anello((sec-t)/sec,n,"#fff");if(n<=3&&n>0)tick(770)}},
+  fase(da,sec,t=>{const n=Math.ceil(sec-t);if(n!==last){last=n;$("rC").innerHTML=anello((sec-t)/sec,n,"#34C759");if(n<=3&&n>0)tick(770)}},
    ()=>{if(cambio){i++;serie=1}else serie++;lavoro(da+sec)})};
  const prossimo=()=>{cancelAnimationFrame(raf);if(i<lista.length-1){i++;serie=1;conto3()}else fineTutto()};
  const fineTutto=()=>{cancelAnimationFrame(raf);G.set(0);const min=Math.max(1,Math.round((Date.now()-t0)/60000));
