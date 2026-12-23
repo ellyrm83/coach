@@ -137,7 +137,8 @@ body.reelon{overflow:hidden}
 .anello text{font-size:82px;font-weight:900;font-family:inherit}
 .rinfo{display:flex;flex-direction:column;gap:2px}.rinfo b{font-size:20px;line-height:1.2}.rinfo span{color:#a9c9c4;font-size:14px}
 .rfig{position:relative;flex:1 1 auto;background:#fff;border-radius:24px;overflow:hidden;min-height:0}
-.rfig img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.rfig .fin{opacity:0}
+.rfig img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.rfig .fin{opacity:0}.rfig{transition:none;transform-origin:50% 70%}
+.rsu{position:absolute;right:12px;top:12px;background:#FFD60A;color:#0b1716;font-weight:900;font-size:22px;border-radius:14px;padding:6px 14px}
 .rmid{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap}
 .rmid .anello{width:min(62vw,280px)}
 .rnext{display:flex;flex-direction:column;align-items:center;gap:6px;background:rgba(255,255,255,.08);border-radius:18px;padding:10px;width:min(70vw,260px)}
@@ -651,46 +652,89 @@ const anello=(fr,num,col="#FFD60A")=>{const N=24;let g="";for(let k=0;k<N;k++){c
  return`<svg viewBox="0 0 200 200" class="anello">${g}<text x="100" y="100" text-anchor="middle" dominant-baseline="central" fill="${col}">${num}</text></svg>`};
 const miniFig=x=>{const id=x.id,v=x.v||0;if(PIMG[id])return`img/p/${id}-${Math.min(v+1,PIMG[id])}1.jpg`;const m=(MAPV[id]||[])[v]||(MAPV[id]||[]).find(Boolean);return m?`img/m/${m[0]}-${m[1]}1.jpg`:"icon-192.png"};
 const fineFig=x=>miniFig(x).replace(/1\.jpg$/,"2.jpg");
+/* ---------- MODALITÀ VIDEO: musica dell'app a tempo con i movimenti ---------- */
+const BPM=120,BAR=60/BPM*4; /* una battuta = 2 secondi: si sale in una battuta, si scende nella successiva */
+const ctxA=()=>{try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}actx=actx||new (window.AudioContext||window.webkitAudioContext)();return actx};
+const Groove=()=>{
+ const A=ctxA(),out=A.createGain();out.gain.value=.0;out.connect(A.destination);
+ const comp=A.createDynamicsCompressor();comp.connect(out);
+ let next=A.currentTime+.1,step=0,iv=null,energia=1;
+ const CH=[[57,60,64],[53,57,60],[48,52,55],[55,59,62]]; /* La- Fa Do Sol */
+ const hz=m=>440*Math.pow(2,(m-69)/12);
+ const kick=t=>{const o=A.createOscillator(),g=A.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(45,t+.12);g.gain.setValueAtTime(.9,t);g.gain.exponentialRampToValueAtTime(.001,t+.35);o.connect(g);g.connect(comp);o.start(t);o.stop(t+.4)};
+ let nb=null;const noise=()=>{if(nb)return nb;nb=A.createBuffer(1,A.sampleRate*.3,A.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return nb};
+ const hat=(t,v)=>{const s=A.createBufferSource(),f=A.createBiquadFilter(),g=A.createGain();s.buffer=noise();f.type="highpass";f.frequency.value=7000;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);s.connect(f);f.connect(g);g.connect(comp);s.start(t);s.stop(t+.06)};
+ const clap=t=>{const s=A.createBufferSource(),f=A.createBiquadFilter(),g=A.createGain();s.buffer=noise();f.type="bandpass";f.frequency.value=1500;g.gain.setValueAtTime(.35,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);s.connect(f);f.connect(g);g.connect(comp);s.start(t);s.stop(t+.2)};
+ const bass=(t,m,d)=>{const o=A.createOscillator(),f=A.createBiquadFilter(),g=A.createGain();o.type="sawtooth";o.frequency.value=hz(m-24);f.type="lowpass";f.frequency.value=420;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.32,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(f);f.connect(g);g.connect(comp);o.start(t);o.stop(t+d+.05)};
+ const pad=(t,ch,d)=>ch.forEach(m=>{const o=A.createOscillator(),g=A.createGain();o.type="triangle";o.frequency.value=hz(m);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.05,t+.3);g.gain.linearRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(comp);o.start(t);o.stop(t+d+.05)});
+ const pluck=(t,m)=>{const o=A.createOscillator(),g=A.createGain();o.type="square";o.frequency.value=hz(m+12);g.gain.setValueAtTime(.06,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(g);g.connect(comp);o.start(t);o.stop(t+.3)};
+ const sched=()=>{const s16=60/BPM/4;while(next<A.currentTime+.25){const t=next,b=step%16,bar=Math.floor(step/16),ch=CH[bar%4];
+   if(b===0)pad(t,ch,BAR);
+   if(energia>0){if(b%4===0)kick(t);if(b===4||b===12)clap(t);if(b%2===0)hat(t,b%4===2?.18:.08);if(b===0||b===6||b===8||b===14)bass(t,ch[0],s16*1.8)}
+   else{if(b%4===2)hat(t,.06);if(b===0||b===8)bass(t,ch[0],s16*3)}
+   if(energia>0&&(b===3||b===11))pluck(t,ch[(bar+b)%3]);
+   next+=s16;step++}};
+ return{
+  start(){A.resume();next=A.currentTime+.05;out.gain.setTargetAtTime(.8,A.currentTime,.3);iv=setInterval(sched,40);sched()},
+  stop(){clearInterval(iv);out.gain.setTargetAtTime(0,A.currentTime,.2);setTimeout(()=>out.disconnect(),800)},
+  set(e){energia=e},
+  /* tempo della prossima battuta: per far partire gli esercizi a tempo */
+  battuta(){const s16=60/BPM/4,dove=step%16;return next+(dove?(16-dove)*s16:0)}}};
+const easeIO=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
 VIEWS.reel=(st,lista,key)=>{
  if(!lista||!lista.length)return vai("home");
- let i=0,serie=1,pausa=false,tick=null;const t0=Date.now(),TEMPO0=4;
+ const A=ctxA();A.resume();
+ let i=0,serie=1,pausa=false,raf=0,suonoFile=false;const t0=Date.now();
+ const G=Groove();
+ G.start();musicaLeggi().then(b=>{if(b){suonoFile=true;G.stop();musicaPlay()}});
  document.body.classList.add("reelon");
  const ov=document.createElement("div");ov.className="reel";document.body.appendChild(ov);
- const chiudi=()=>{clearInterval(tick);musicaStop();try{speechSynthesis.cancel()}catch(e){}ov.remove();document.body.classList.remove("reelon")};
- const barra=()=>`<div class="rbar"><button id="rX" aria-label="Chiudi">✕</button><button id="rM" aria-label="Musica">🎵</button><button id="rP" aria-label="Pausa">${pausa?"▶︎":"❚❚"}</button><button id="rS" aria-label="Salta">⏭</button></div>`;
- const lega=()=>{$("rX").onclick=()=>{chiudi();vai("seduta")};$("rP").onclick=()=>{pausa=!pausa;$("rP").textContent=pausa?"▶︎":"❚❚";pausa?musicaStop():musicaPlay()};$("rS").onclick=()=>prossimo(true);
-  $("rM").onclick=()=>{const f=document.createElement("input");f.type="file";f.accept="audio/*";f.onchange=async()=>{if(f.files[0]){await musicaSalva(f.files[0]);audioM=null;musicaPlay()}};f.click()}};
- const loop=(sec,ogni,fine)=>{clearInterval(tick);let t=sec*10;tick=setInterval(()=>{if(pausa)return;t--;ogni(t/10);if(t<=0){clearInterval(tick);fine()}},100)};
- const conto3=fine=>{const x=lista[i];ov.innerHTML=`<div class="rtop">Si parte</div><div class="rmid">${anello(1,3,"#fff")}<div class="rnext"><b>NEXT</b><img src="${miniFig(x)}" alt=""><span>${esc(EX[x.id].n)}</span></div></div>${barra()}`;lega();
-  parla(EX[x.id].n);let c=3;loop(3,s=>{const n=Math.ceil(s);if(n!==c&&n>0){c=n;bip(770,120);ov.querySelector(".anello").outerHTML=anello(n/3,n,"#fff")}},()=>{bip(990,250);lavoro()})};
- const lavoro=()=>{const x=lista[i],e=EX[x.id],vv=e.v[x.v]||e.v[0],tenuta=!!x.sec,tot=tenuta?x.sec:nRip(x.reps),TEMPO=["respiro","trasverso"].includes(x.id)?6:TEMPO0,dur=tenuta?x.sec:tot*TEMPO;
+ const chiudi=()=>{cancelAnimationFrame(raf);G.stop();musicaStop();A.resume();try{speechSynthesis.cancel()}catch(e){}ov.remove();document.body.classList.remove("reelon")};
+ const tick=(f=660)=>{const o=A.createOscillator(),g=A.createGain();o.frequency.value=f;g.gain.setValueAtTime(.12,A.currentTime);g.gain.exponentialRampToValueAtTime(.001,A.currentTime+.12);o.connect(g);g.connect(A.destination);o.start();o.stop(A.currentTime+.15)};
+ const barra=()=>`<div class="rbar"><button id="rX" aria-label="Chiudi">✕</button><button id="rM" aria-label="Scegli la tua musica">🎵</button><button id="rP" aria-label="Pausa">${pausa?"▶︎":"❚❚"}</button><button id="rS" aria-label="Salta">⏭</button></div>`;
+ const lega=()=>{$("rX").onclick=()=>{chiudi();vai("seduta")};
+  $("rP").onclick=()=>{pausa=!pausa;$("rP").textContent=pausa?"▶︎":"❚❚";if(pausa){A.suspend();musicaStop()}else{A.resume();if(suonoFile)musicaPlay()}};
+  $("rS").onclick=()=>prossimo();
+  $("rM").onclick=()=>{const f=document.createElement("input");f.type="file";f.accept="audio/*";f.onchange=async()=>{if(f.files[0]){await musicaSalva(f.files[0]);audioM=null;G.set(-1);G.stop();suonoFile=true;musicaPlay()}};f.click()}};
+ /* fase: dura "dur" secondi a partire da "da" (orologio della musica) */
+ const fase=(da,dur,ogni,fine)=>{cancelAnimationFrame(raf);const f=()=>{const t=A.currentTime-da;ogni(Math.max(0,t));if(t>=dur){fine();return}raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)};
+ const inizio=()=>{const b=suonoFile?A.currentTime+.05:G.battuta();return b-A.currentTime<.4?b+BAR/4*0:b};
+ const conto3=()=>{const x=lista[i];G.set(0);ov.innerHTML=`<div class="rtop">Si parte</div><div class="rmid"><div id="rC">${anello(1,3,"#fff")}</div><div class="rnext"><b>NEXT</b><img src="${miniFig(x)}" alt=""><span>${esc(EX[x.id].n)}</span></div></div>${barra()}`;lega();
+  parla(EX[x.id].n);const da=inizio()+BAR;let c=4;
+  fase(A.currentTime,da-A.currentTime,t=>{const rim=da-A.currentTime,n=Math.ceil(rim/(BAR/4));if(n<=3&&n!==c&&n>0){c=n;tick(770);$("rC").innerHTML=anello(n/3,n,"#fff")}},()=>lavoro(da))};
+ const lavoro=da=>{const x=lista[i],e=EX[x.id],vv=e.v[x.v]||e.v[0],tenuta=!!x.sec,lento=["respiro","trasverso"].includes(x.id),R=lento?BAR*3:BAR*2,tot=tenuta?x.sec:nRip(x.reps),dur=tenuta?x.sec:tot*R;
+  G.set(1);
   ov.innerHTML=`<div class="rtop">${tenuta?x.sec+" sec":esc(String(x.reps))} × ${x.sets} serie</div>
   <div class="rhead"><div id="rA">${anello(1,tot)}</div><div class="rinfo"><b>${esc(e.n)}</b><span>${esc(vv.t)}</span><span>Serie ${serie} di ${x.sets}</span></div></div>
-  <div class="rfig"><img src="${miniFig(x)}" alt="Posizione iniziale"><img class="fin" id="rFin" src="${fineFig(x)}" alt="Posizione finale"></div>
+  <div class="rfig" id="rF"><img src="${miniFig(x)}" alt="Posizione iniziale"><img class="fin" id="rFin" src="${fineFig(x)}" alt="Posizione finale"><div class="rsu" id="rSu">${tenuta?"Tieni":"Su"}</div></div>
   <div class="rtip">${esc(vv.s[0]||"")}</div>${barra()}`;lega();
-  parla(serie===1?e.n+". "+(vv.s[0]||""):"Serie "+serie);
-  let last=tot;const fin=$("rFin");
-  loop(dur,s=>{const fatto=dur-s;
-   if(tenuta){const n=Math.ceil(s);if(n!==last){last=n;$("rA").innerHTML=anello(s/dur,n);if(n<=3&&n>0)bip(770,90)}}
-   else{const rep=Math.floor(fatto/TEMPO),fase=(fatto%TEMPO)/TEMPO;fin.style.opacity=fase<.5?Math.min(1,fase*4):Math.max(0,(1-fase)*4-1);
-    const n=tot-rep;if(n!==last){last=n;$("rA").innerHTML=anello(n/tot,n);bip(n<=3?990:660,80)}}},
-   ()=>{bip(990,300);serie<x.sets?riposo(x.rest||60,false):riposo(i<lista.length-1?Math.max(45,x.rest||60):0,true)})};
- const riposo=(sec,cambio)=>{if(!sec){return fineTutto()}
-  const nx=cambio?lista[i+1]:lista[i];
-  ov.innerHTML=`<div class="rtop rest">REST</div><div class="rmid">${anello(1,sec,"#fff")}<div class="rnext"><b>NEXT</b><img src="${miniFig(nx)}" alt=""><span>${esc(EX[nx.id].n)}${cambio?"":" · serie "+(serie+1)}</span></div></div>
+  parla(serie===1?e.n:"Serie "+serie);
+  let last=tot,lab="";const fin=$("rFin"),su=$("rSu"),im=$("rF");
+  fase(da,dur,t=>{
+   if(tenuta){const n=Math.max(0,Math.ceil(dur-t));if(n!==last){last=n;$("rA").innerHTML=anello((dur-t)/dur,n);if(n<=3&&n>0)tick(770)}fin.style.opacity=1;return}
+   const rep=Math.min(tot-1,Math.floor(t/R)),p=(t%R)/R;
+   /* metà ripetizione a salire, metà a scendere, con una breve pausa in cima */
+   const o=p<.45?easeIO(p/.45):p<.55?1:1-easeIO((p-.55)/.45);
+   fin.style.opacity=o.toFixed(3);im.style.transform=`scale(${(1+o*.02).toFixed(4)})`;
+   const l=p<.5?"Su":"Giù";if(l!==lab){lab=l;su.textContent=l}
+   const n=tot-rep;if(n!==last){last=n;$("rA").innerHTML=anello(n/tot,n);if(n<=3)tick(990)}},
+   ()=>{tick(990);const fineEs=serie>=x.sets;if(fineEs&&i>=lista.length-1)return fineTutto();riposo(x.rest||60,fineEs,da+dur)})};
+ const riposo=(sec,cambio,da)=>{const nx=cambio?lista[i+1]:lista[i];G.set(0);
+  sec=Math.round(sec/BAR)*BAR;
+  ov.innerHTML=`<div class="rtop rest">REST</div><div class="rmid"><div id="rC">${anello(1,Math.round(sec),"#fff")}</div><div class="rnext"><b>NEXT</b><img src="${miniFig(nx)}" alt=""><span>${esc(EX[nx.id].n)}${cambio?"":" · serie "+(serie+1)}</span></div></div>
   <div class="rtip">Respira con calma. Bevi un sorso d'acqua.</div>${barra()}`;lega();
-  parla(cambio?"Recupero. Poi "+EX[nx.id].n:"Recupero");let last=sec;
-  loop(sec,s=>{const n=Math.ceil(s);if(n!==last){last=n;ov.querySelector(".anello").outerHTML=anello(s/sec,n,"#fff");if(n<=3&&n>0)bip(770,110)}},
-   ()=>{bip(990,250);if(cambio){i++;serie=1}else serie++;lavoro()})};
- const prossimo=salta=>{clearInterval(tick);if(i<lista.length-1){i++;serie=1;conto3()}else fineTutto()};
- const fineTutto=()=>{clearInterval(tick);const min=Math.max(1,Math.round((Date.now()-t0)/60000));
+  parla(cambio?"Recupero. Poi "+EX[nx.id].n:"Recupero");let last=0;
+  fase(da,sec,t=>{const n=Math.ceil(sec-t);if(n!==last){last=n;$("rC").innerHTML=anello((sec-t)/sec,n,"#fff");if(n<=3&&n>0)tick(770)}},
+   ()=>{if(cambio){i++;serie=1}else serie++;lavoro(da+sec)})};
+ const prossimo=()=>{cancelAnimationFrame(raf);if(i<lista.length-1){i++;serie=1;conto3()}else fineTutto()};
+ const fineTutto=()=>{cancelAnimationFrame(raf);G.set(0);const min=Math.max(1,Math.round((Date.now()-t0)/60000));
   ov.innerHTML=`<div class="rtop">Fatto!</div><div class="rmid" style="flex-direction:column;gap:16px"><div class="rbig">🎉</div><p style="color:#fff;font-size:20px;text-align:center;margin:0">${min} minuti · ${lista.length} esercizi</p>
-  <p style="color:#cfe3e0;text-align:center;margin:0">Fastidio più alto durante (0-10)</p><div class="scale" id="rF">${[0,1,2,3,4,5,6,7].map(v=>`<button data-v="${v}" class="${v===0?"on":""}">${v}</button>`).join("")}</div>
+  <p style="color:#cfe3e0;text-align:center;margin:0">Fastidio più alto durante (0-10)</p><div class="scale" id="rF2">${[0,1,2,3,4,5,6,7].map(v=>`<button data-v="${v}" class="${v===0?"on":""}">${v}</button>`).join("")}</div>
   <button class="co" id="rOk" style="width:100%;max-width:360px">Salva e chiudi</button></div>`;
   parla("Allenamento finito. Brava.");let f=0;
-  $("rF").onclick=ev=>{const b=ev.target.closest("button");if(!b)return;f=+b.dataset.v;$("rF").querySelectorAll("button").forEach(z=>z.classList.toggle("on",z===b))};
+  $("rF2").onclick=ev=>{const b=ev.target.closest("button");if(!b)return;f=+b.dataset.v;$("rF2").querySelectorAll("button").forEach(z=>z.classList.toggle("on",z===b))};
   $("rOk").onclick=()=>{D.logs.push({data:oggi(),tipo:"forza",key,modo:"video",min,es:lista.map(x=>({id:x.id,v:x.v,fastidio:f}))});save();chiudi();vai("home")}};
- musicaPlay();conto3();
+ conto3();
 };
 /* ---------- CARDIO ---------- */
 VIEWS.cardio=st=>{
