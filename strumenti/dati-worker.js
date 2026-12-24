@@ -3,7 +3,8 @@
 // Impostazioni nel pannello Cloudflare:
 //   CHIAVE  → una parola segreta lunga (segreto). La stessa va nei Comandi Rapidi e nell'app.
 //   DATI    → collegamento a un archivio KV (Workers KV) chiamato "coach-dati".
-//   ORIGIN  → facoltativo, predefinito https://ellyrm83.github.io
+//   PAROLA  → facoltativo: parola per entrare nell'app. Se manca vale la CHIAVE.
+//   ASSETS  → i file dell'app (cartella sito), visibili solo dopo l'accesso.
 const NUM = ["peso", "passi", "sonno", "fc", "hrv", "kcal", "fcMax", "fcMedia", "minAllenamento"];
 // Health Auto Export → nome del dato in Salute : [nome nell'app, come si unisce nella giornata]
 const MAPPA = {
@@ -32,13 +33,39 @@ const unita = (nome, v, u) => {
 const giorno = d => String(d || "").slice(0, 10);
 const oggiRoma = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" });
 
+/* ---- accesso privato all'app: parola + biscotto firmato valido un anno ---- */
+const enc = new TextEncoder();
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const firma = async (env, testo) => { const k = await crypto.subtle.importKey("raw", enc.encode("coach|" + (env.PAROLA || env.CHIAVE)), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]); return b64(await crypto.subtle.sign("HMAC", k, enc.encode(testo))) };
+const uguali = (a, b) => { a = String(a); b = String(b); let d = a.length ^ b.length; for (let i = 0; i < Math.max(a.length, b.length); i++) d |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0); return d === 0 };
+const biscotto = req => { const m = (req.headers.get("Cookie") || "").match(/(?:^|;\s*)coach_s=([^;]+)/); return m ? m[1] : "" };
+const valido = async (req, env) => { const v = biscotto(req); const [scad, f] = v.split("."); if (!scad || !f || +scad < Date.now()) return false; return uguali(f, await firma(env, scad)) };
+const paginaEntra = errore => new Response(`<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Il mio coach</title>
+<style>body{font-family:-apple-system,system-ui,sans-serif;background:#0f6e68;color:#fff;margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center}form{background:#fff;color:#14201f;border-radius:24px;padding:28px 22px;width:86%;max-width:340px;box-shadow:0 20px 50px rgba(0,0,0,.25)}h1{margin:0 0 6px;font-size:26px}p{margin:0 0 16px;color:#5b6866}input{width:100%;box-sizing:border-box;font-size:18px;padding:14px;border:2px solid #dbe6e4;border-radius:14px;margin-bottom:12px}button{width:100%;font-size:18px;font-weight:700;padding:14px;border:0;border-radius:14px;background:#ff6b4a;color:#fff}.e{color:#c0392b;font-weight:700}</style></head>
+<body><form method="post" action="/entra" id="f"><h1>Il mio coach</h1><p>App privata di Elisa.</p>${errore ? '<p class="e">Parola non giusta, riprova.</p>' : ""}<input type="password" name="p" id="p" placeholder="Parola d'accesso" autocomplete="current-password" required><button>Entra</button></form>
+<script>document.getElementById("f").onsubmit=function(){try{var s=JSON.parse(localStorage.getItem("coach.servizio")||"{}");s.url=location.origin;s.chiave=document.getElementById("p").value;localStorage.setItem("coach.servizio",JSON.stringify(s))}catch(e){}}</script></body></html>`, { status: errore ? 401 : 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
+const API = ["/salute", "/stato", "/tutto"];
+
 export default {
   async fetch(req, env) {
-    const origin = env.ORIGIN || "https://ellyrm83.github.io";
-    const cors = { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Headers": "Content-Type, X-Chiave", "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS" };
-    if (req.method === "OPTIONS") return new Response(null, { headers: cors });
     const url = new URL(req.url);
-    if (url.pathname === "/") return new Response("Coach dati: attivo", { headers: cors });
+    const cors = { "Access-Control-Allow-Origin": url.origin, "Access-Control-Allow-Headers": "Content-Type, X-Chiave", "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS" };
+    if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+    /* l'app: si vede solo dopo aver inserito la parola */
+    if (!API.includes(url.pathname)) {
+      if (!env.CHIAVE) return new Response("Servizio non configurato", { status: 503 });
+      if (url.pathname === "/entra" && req.method === "POST") {
+        const f = await req.formData(); const p = String(f.get("p") || "");
+        if (!uguali(p, env.PAROLA || env.CHIAVE)) { await new Promise(r => setTimeout(r, 800)); return paginaEntra(true) }
+        const scad = String(Date.now() + 365 * 864e5);
+        return new Response(null, { status: 303, headers: { Location: "/", "Set-Cookie": `coach_s=${scad}.${await firma(env, scad)}; Max-Age=31536000; Path=/; HttpOnly; Secure; SameSite=Lax` } });
+      }
+      if (url.pathname === "/esci") return new Response(null, { status: 303, headers: { Location: "/entra", "Set-Cookie": "coach_s=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax" } });
+      if (!(await valido(req, env))) return url.pathname === "/entra" || req.headers.get("Accept")?.includes("text/html") ? paginaEntra(false) : new Response("accesso negato", { status: 401 });
+      if (url.pathname === "/entra") return Response.redirect(url.origin + "/", 303);
+      const r = await env.ASSETS.fetch(req); const h = new Headers(r.headers); h.set("X-Robots-Tag", "noindex"); h.set("Cache-Control", "private, no-cache");
+      return new Response(r.body, { status: r.status, headers: h });
+    }
     const chiave = req.headers.get("X-Chiave") || url.searchParams.get("chiave");
     if (!env.CHIAVE || chiave !== env.CHIAVE) return new Response("accesso negato", { status: 401, headers: cors });
     const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...cors, "Content-Type": "application/json" } });

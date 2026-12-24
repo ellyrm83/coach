@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
+<meta name="robots" content="noindex,nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Il mio coach</title>
@@ -314,6 +315,9 @@ const daSalute=()=>{try{const q=new URLSearchParams(location.search);if(!["peso"
 const IMPORT=daSalute();
 /* servizio dati: i Comandi Rapidi mandano i valori di Salute, l'app li legge da sola */
 const CFG={url:"",chiave:""};try{Object.assign(CFG,JSON.parse(localStorage.getItem("coach.servizio")||"{}"))}catch(e){}
+if(/workers\.dev$/.test(location.hostname)&&!CFG.url)CFG.url=location.origin;
+/* primo avvio sul nuovo indirizzo: riprende i dati salvati */
+if(CFG.url&&CFG.chiave&&!localStorage.getItem("coach.v1")){fetch(CFG.url.replace(/\/$/,"")+"/stato",{headers:{"X-Chiave":CFG.chiave}}).then(r=>r.ok?r.json():null).then(o=>{if(o&&Array.isArray(o.logs)&&o.logs.length+((o.diario||[]).length)>0){try{localStorage.setItem("coach.v1",JSON.stringify(o))}catch(e){}location.reload()}}).catch(()=>{})}
 let ultimoSync=null,syncErr="";
 const sincronizza=async()=>{if(!CFG.url||!CFG.chiave)return false;
  try{const r=await fetch(CFG.url.replace(/\/$/,"")+"/salute?giorni=30",{headers:{"X-Chiave":CFG.chiave}});if(!r.ok)throw new Error(r.status);
