@@ -165,6 +165,7 @@ body.reelon{overflow:hidden}
 .rscale{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:100%;max-width:360px}
 .rscale button{min-height:56px;font-size:22px;border-radius:16px;background:#eef4f3;color:#14201f}
 .rscale button.on{background:#14201f;color:#fff}
+a.btn{display:flex;align-items:center;justify-content:center;border-radius:14px;min-height:44px;padding:10px 16px;font-weight:700;background:var(--coral);color:#fff}
 .alert:not(.ok):not(.warn):not(.stop){background:#eef4f3;color:var(--soft);font-weight:500}
 </style>
 
@@ -677,12 +678,20 @@ VIEWS.gambe=()=>{head("Gambe leggere");
   ${voce("g-routine","Routine del giorno: "+esc(r.n),r.min+" min · il cuore del percorso",`<button class="co" data-gx="routine" style="flex:0 0 auto">Inizia</button>`)}
   ${voce("g-respiro","Respiro",rs+" di 5 questa settimana · quando ti senti bloccata o gonfia",`<button class="sec" data-gx="respiro" style="flex:0 0 auto">Scegli</button>`)}
   ${voce("g-sera","Rituale della sera","6 min · quando puoi",`<button class="sec" data-gx="sera" style="flex:0 0 auto">Inizia</button>`)}</div>
+ <div class="card"><h3>I video del tuo programma</h3>
+  ${D.gambeLink?`<p class="muted" style="margin:4px 0 10px">Guarda il video, poi torna qui e tocca Fatto: la routine di oggi si spunta.</p>
+   <div class="row"><a class="btn co" href="${esc(D.gambeLink)}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">Apri i video</a><button class="sec" id="gVF">Fatto</button></div>
+   <button class="ghost" id="gVC" style="margin-top:6px">Cambia link</button>`
+  :`<p class="muted" style="margin:4px 0 8px">Incolla qui il link della pagina con i video. Resta solo sul tuo telefono, non va online.</p><input type="url" id="gVL" placeholder="https://…"><button class="co" id="gVS" style="width:100%;margin-top:8px">Salva link</button>`}</div>
  <div class="card"><h3>Come scegliere la routine</h3><div class="seg" style="margin-top:8px"><button data-gm="settimana" class="${m==="settimana"?"on":""}">Stessa per 1 settimana</button><button data-gm="giorno" class="${m==="giorno"?"on":""}">Una diversa al giorno</button></div>
   <p class="muted" style="margin:8px 0 0">${m==="settimana"?"Consigliato: ripeti la stessa per 7 giorni, così il corpo si adatta, poi passi alla successiva.":"Ogni giorno una routine diversa delle 7."}</p></div>
  <div class="card"><h3>Le 7 routine</h3>${GAMBE_DEA.map((x,j)=>`<div class="ex"><div class="row"><div><b>${j+1}. ${esc(x.n)}${j===k?' <span class="pill ok">oggi</span>':""}</b><div class="muted">${x.min} min · ${x.x.length} esercizi</div></div><button class="ghost" data-gr="${j}" style="flex:0 0 auto">Apri</button></div></div>`).join("")}</div>
  <div class="card"><h3>Settimana tipo</h3><ul style="margin:6px 0 0;padding-left:20px"><li><b>Ogni giorno:</b> attivazione (facoltativa) e routine da 10 minuti.</li><li><b>5 volte a settimana:</b> un respiro, in base a come ti senti.</li><li><b>La sera, quando puoi:</b> il rituale gambe leggere.</li></ul></div>
  <div class="alert">Tutto si fa da sdraiata o seduta: va bene anche con la caviglia a riposo. Quando la caviglia sta bene, aggiungi le camminate.</div>
  <div class="alert stop">Se si gonfiano tutte e due le gambe, o il gonfiore non passa con il riposo, dillo al medico: con il cuore e i farmaci che prendi va controllato.</div>`;
+ const gs=$("gVS");if(gs)gs.onclick=()=>{const v=$("gVL").value.trim();if(/^https:\/\//.test(v)){D.gambeLink=v;save();VIEWS.gambe()}};
+ const gf=$("gVF");if(gf)gf.onclick=()=>{D.logs.push({data:oggi(),tipo:"g-routine",video:true});save();parla("Routine fatta. Brava.");VIEWS.gambe();scrollTo(0,0)};
+ const gc=$("gVC");if(gc)gc.onclick=()=>{D.gambeLink="";save();VIEWS.gambe()};
  app.querySelectorAll("[data-gm]").forEach(b=>b.onclick=()=>{D.gambeModo=b.dataset.gm;save();VIEWS.gambe()});
  app.querySelectorAll("[data-gr]").forEach(b=>b.onclick=()=>vai("guida",GAMBE_DEA[+b.dataset.gr].x,"gambe","g-routine"));
  app.querySelectorAll("[data-gx]").forEach(b=>b.onclick=()=>{const t=b.dataset.gx;
