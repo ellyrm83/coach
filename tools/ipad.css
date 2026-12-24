@@ -1,0 +1,9 @@
+/* iOS 9: niente griglie CSS, niente gap nei flex, niente aspect-ratio */
+.tiles,.mgrid,.rscale{display:flex!important;flex-wrap:wrap}
+.tiles>*{width:calc(50% - 6px);margin:0 6px 12px 0}
+.mgrid>*{width:calc(50% - 6px);margin:0 6px 12px 0}
+.rscale>*{width:calc(25% - 10px);margin:0 10px 10px 0}
+.row>*+*{margin-left:8px}.chips>*{margin:0 6px 6px 0}.sets>*{margin:0 6px}
+.mcard .th{height:0;padding-bottom:100%;position:relative}.mcard .th img{position:absolute;top:0;left:0}
+.mov{height:0;padding-bottom:113%;aspect-ratio:auto}
+.rnext img,.rnx img{height:auto;min-height:120px}
