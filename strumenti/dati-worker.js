@@ -44,7 +44,9 @@ const paginaEntra = errore => new Response(`<!doctype html><html lang="it"><head
 <style>body{font-family:-apple-system,system-ui,sans-serif;background:#0f6e68;color:#fff;margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center}form{background:#fff;color:#14201f;border-radius:24px;padding:28px 22px;width:86%;max-width:340px;box-shadow:0 20px 50px rgba(0,0,0,.25)}h1{margin:0 0 6px;font-size:26px}p{margin:0 0 16px;color:#5b6866}input{width:100%;box-sizing:border-box;font-size:18px;padding:14px;border:2px solid #dbe6e4;border-radius:14px;margin-bottom:12px}button{width:100%;font-size:18px;font-weight:700;padding:14px;border:0;border-radius:14px;background:#ff6b4a;color:#fff}.e{color:#c0392b;font-weight:700}</style></head>
 <body><form method="post" action="/entra" id="f"><h1>Il mio coach</h1><p>App privata di Elisa.</p>${errore ? '<p class="e">Parola non giusta, riprova.</p>' : ""}<input type="password" name="p" id="p" placeholder="Parola d'accesso" autocomplete="current-password" required><button>Entra</button></form>
 <script>document.getElementById("f").onsubmit=function(){try{var s=JSON.parse(localStorage.getItem("coach.servizio")||"{}");s.url=location.origin;s.chiave=document.getElementById("p").value;localStorage.setItem("coach.servizio",JSON.stringify(s))}catch(e){}}</script></body></html>`, { status: errore ? 401 : 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
-const API = ["/salute", "/stato", "/tutto", "/importa"];
+const API = ["/salute", "/stato", "/tutto", "/importa", "/turni"];
+/* le altre app private di Elisa che possono parlare con il Coach */
+const AMICHE = ["https://bullet-journal.e-piersantelli.workers.dev", "https://ellyrm83.github.io"];
 /* ---- importa un esercizio da un link o da fotogrammi, con l'intelligenza artificiale di Cloudflare (piano gratuito) ---- */
 const ZONE = ["Gambe","Glutei","Petto","Dorso","Spalle","Braccia","Addome e fianchi","Collo","Circolazione","Stretching"];
 const meta = (html, k) => { const m = html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${k}["'][^>]*content=["']([^"']*)["']`, "i")) || html.match(new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]*(?:property|name)=["']${k}["']`, "i")); return m ? m[1].replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&#x27;/g, "'") : "" };
@@ -77,7 +79,8 @@ async function chiediAI(env, prompt, dataUrl) {
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
-    const cors = { "Access-Control-Allow-Origin": url.origin, "Access-Control-Allow-Headers": "Content-Type, X-Chiave", "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS" };
+    const da = req.headers.get("Origin") || "";
+    const cors = { "Access-Control-Allow-Origin": AMICHE.includes(da) ? da : url.origin, "Vary": "Origin", "Access-Control-Allow-Headers": "Content-Type, X-Chiave", "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS" };
     if (req.method === "OPTIONS") return new Response(null, { headers: cors });
     /* l'app: si vede solo dopo aver inserito la parola */
     if (!API.includes(url.pathname)) {
@@ -131,6 +134,15 @@ Rispondi SOLO con questo JSON, in italiano semplice:
         es.sets = Math.min(4, Math.max(1, parseInt(es.sets) || 2)); es.reps = String(es.reps || "12");
         return json({ ok: true, es, miniatura, titolo: info.titolo });
       } catch (e) { return json({ errore: "L'intelligenza artificiale non ha risposto: " + e.message }, 502) }
+    }
+    // Bullet Journal → qui: POST /turni {giorni:{"AAAA-MM-GG":{k,s,e,l}}}; il Coach li legge con GET /turni
+    if (url.pathname === "/turni") {
+      if (req.method === "POST") { let b; try { b = await req.json(); } catch (e) { return json({ errore: "dati non validi" }, 400); }
+        const g = b && b.giorni && typeof b.giorni === "object" ? b.giorni : {}, prima = JSON.parse((await env.DATI.get("turni")) || "{}");
+        for (const [k, v] of Object.entries(g)) if (/^\d{4}-\d{2}-\d{2}$/.test(k) && v && typeof v === "object") prima[k] = { k: String(v.k || ""), s: num(v.s), e: num(v.e), l: String(v.l || "").slice(0, 40) };
+        const lim = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10); for (const k of Object.keys(prima)) if (k < lim) delete prima[k];
+        await env.DATI.put("turni", JSON.stringify(prima)); return json({ ok: true, giorni: Object.keys(g).length }) }
+      return json(JSON.parse((await env.DATI.get("turni")) || "{}"));
     }
     // Health Auto Export → qui: POST /tutto con tutti i dati di Salute (raggruppati per giorno)
     if (url.pathname === "/tutto" && req.method === "POST") {

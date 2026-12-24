@@ -320,7 +320,12 @@ if(/workers\.dev$/.test(location.hostname)&&!CFG.url)CFG.url=location.origin;
 /* primo avvio sul nuovo indirizzo: riprende i dati salvati */
 if(CFG.url&&CFG.chiave&&!localStorage.getItem("coach.v1")){fetch(CFG.url.replace(/\/$/,"")+"/stato",{headers:{"X-Chiave":CFG.chiave}}).then(r=>r.ok?r.json():null).then(o=>{if(o&&Array.isArray(o.logs)&&o.logs.length+((o.diario||[]).length)>0){try{localStorage.setItem("coach.v1",JSON.stringify(o))}catch(e){}location.reload()}}).catch(()=>{})}
 let ultimoSync=null,syncErr="";
-const sincronizza=async()=>{if(!CFG.url||!CFG.chiave)return false;
+/* turni dal Bullet Journal (che li prende da InTurno): riposo, mattina, pomeriggio, notte */
+const turnoDa=t=>{if(!t)return"";if(t.k&&t.k!=="lavoro")return"riposo";const a=+t.s,b=+t.e;if(!isFinite(a))return"";const fine=b<=a?b+24:b;return a>=19||fine>=24||a<5?"notte":a<12?"mattina":"pomeriggio"};
+const leggiTurni=async()=>{try{const r=await fetch(CFG.url.replace(/\/$/,"")+"/turni",{headers:{"X-Chiave":CFG.chiave}});if(!r.ok)return;const T=await r.json();D.turni=T;
+ Object.entries(T).forEach(([k,t])=>{const tn=turnoDa(t);if(!tn)return;let d=D.diario.find(x=>x.data===k);if(!d){if(k>oggi())return;d={data:k};D.diario.push(d)}if(!d.turno||d.turnoAuto){d.turno=tn;d.turnoAuto=true}});save()}catch(e){}};
+const turnoOggiTxt=()=>{const t=(D.turni||{})[oggi()];if(!t)return"";const h=x=>{x=((+x%24)+24)%24;return String(Math.floor(x)).padStart(2,"0")+":"+String(Math.round(x%1*60)).padStart(2,"0")};return t.k!=="lavoro"?(t.l||"Riposo"):((t.l?t.l+" · ":"")+h(t.s)+"–"+h(t.e))};
+const sincronizza=async()=>{if(!CFG.url||!CFG.chiave)return false;leggiTurni();
  try{const r=await fetch(CFG.url.replace(/\/$/,"")+"/salute?giorni=30",{headers:{"X-Chiave":CFG.chiave}});if(!r.ok)throw new Error(r.status);
   const righe=await r.json();let cambiato=false;
   righe.forEach(s=>{const d=D.diario.find(x=>x.data===s.data)||{data:s.data};const prima=JSON.stringify(d);
@@ -384,7 +389,7 @@ const cibo=st=>{
 /* i miei parametri di oggi, da Salute */
 const PAR=[["peso","Peso","kg"],["passi","Passi",""],["kcalAttive","Kcal attive",""],["minAllenamento","Minuti di esercizio",""],["fcRiposo","Battito a riposo","bpm"],["fcMedia","Battito medio","bpm"],["fcMax","Battito massimo","bpm"],["hrv","Variabilità cardiaca","ms"],["pas","Pressione massima","mmHg"],["pad","Pressione minima","mmHg"],["spo2","Ossigeno","%"],["respiro","Respiri al minuto",""],["sonno","Sonno","ore"],["km","Camminata","km"],["acqua","Acqua","ml"],["grassoCorporeo","Grasso corporeo","%"],["vo2max","VO2 max",""]];
 const parametri=()=>{const d=D.diario.find(x=>x.data===oggi())||{},v=PAR.filter(([k])=>d[k]!=null);if(!v.length&&!(d.allenamenti||[]).length)return"";
- return`<div class="card"><b>I miei parametri di oggi</b><div class="row" style="margin-top:6px">${v.map(([k,n,u])=>`<div style="flex:1 1 90px"><div style="font-size:18px;font-weight:800;color:var(--teal)">${esc(typeof d[k]==="number"?Math.round(d[k]*10)/10:d[k])}${u?" <span class='muted' style='font-size:12px'>"+u+"</span>":""}</div><div class="muted">${n}</div></div>`).join("")}</div>
+ return`<div class="card"><b>I miei parametri di oggi</b>${turnoOggiTxt()?`<div class="muted" style="margin-top:4px">🗓 Turno di oggi: <b>${esc(turnoOggiTxt())}</b> · dal Bullet Journal</div>`:""}<div class="row" style="margin-top:6px">${v.map(([k,n,u])=>`<div style="flex:1 1 90px"><div style="font-size:18px;font-weight:800;color:var(--teal)">${esc(typeof d[k]==="number"?Math.round(d[k]*10)/10:d[k])}${u?" <span class='muted' style='font-size:12px'>"+u+"</span>":""}</div><div class="muted">${n}</div></div>`).join("")}</div>
  ${(d.misurePressione||[]).length>1?`<p class="muted" style="margin:6px 0 0">Pressione oggi: ${d.misurePressione.map(x=>esc(x.ora)+" "+x.pas+"/"+x.pad).join(" · ")}</p>`:""}
  ${(d.allenamenti||[]).length?`<p class="muted" style="margin:6px 0 0">Allenamenti dall'Apple Watch: ${d.allenamenti.map(a=>esc(a.nome)+" "+a.min+" min"+(a.kcal!=null?", "+a.kcal+" kcal":"")+(a.fcMedia!=null?", battito medio "+Math.round(a.fcMedia):"")).join(" · ")}</p>`:""}</div>`};
 
