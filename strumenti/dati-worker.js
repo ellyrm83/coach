@@ -44,7 +44,35 @@ const paginaEntra = errore => new Response(`<!doctype html><html lang="it"><head
 <style>body{font-family:-apple-system,system-ui,sans-serif;background:#0f6e68;color:#fff;margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center}form{background:#fff;color:#14201f;border-radius:24px;padding:28px 22px;width:86%;max-width:340px;box-shadow:0 20px 50px rgba(0,0,0,.25)}h1{margin:0 0 6px;font-size:26px}p{margin:0 0 16px;color:#5b6866}input{width:100%;box-sizing:border-box;font-size:18px;padding:14px;border:2px solid #dbe6e4;border-radius:14px;margin-bottom:12px}button{width:100%;font-size:18px;font-weight:700;padding:14px;border:0;border-radius:14px;background:#ff6b4a;color:#fff}.e{color:#c0392b;font-weight:700}</style></head>
 <body><form method="post" action="/entra" id="f"><h1>Il mio coach</h1><p>App privata di Elisa.</p>${errore ? '<p class="e">Parola non giusta, riprova.</p>' : ""}<input type="password" name="p" id="p" placeholder="Parola d'accesso" autocomplete="current-password" required><button>Entra</button></form>
 <script>document.getElementById("f").onsubmit=function(){try{var s=JSON.parse(localStorage.getItem("coach.servizio")||"{}");s.url=location.origin;s.chiave=document.getElementById("p").value;localStorage.setItem("coach.servizio",JSON.stringify(s))}catch(e){}}</script></body></html>`, { status: errore ? 401 : 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
-const API = ["/salute", "/stato", "/tutto"];
+const API = ["/salute", "/stato", "/tutto", "/importa"];
+/* ---- importa un esercizio da un link o da fotogrammi, con l'intelligenza artificiale di Cloudflare (piano gratuito) ---- */
+const ZONE = ["Gambe","Glutei","Petto","Dorso","Spalle","Braccia","Addome e fianchi","Collo","Circolazione","Stretching"];
+const meta = (html, k) => { const m = html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${k}["'][^>]*content=["']([^"']*)["']`, "i")) || html.match(new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]*(?:property|name)=["']${k}["']`, "i")); return m ? m[1].replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&#x27;/g, "'") : "" };
+async function leggiLink(link) {
+  const out = { titolo: "", testo: "", immagine: "" };
+  try {
+    if (/tiktok\.com/.test(link)) { const j = await (await fetch("https://www.tiktok.com/oembed?url=" + encodeURIComponent(link))).json(); out.titolo = j.title || ""; out.testo = (j.title || "") + " " + (j.author_name || ""); out.immagine = j.thumbnail_url || "" }
+    else if (/youtu\.?be/.test(link)) { const j = await (await fetch("https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent(link))).json(); out.titolo = j.title || ""; out.testo = j.title || ""; out.immagine = j.thumbnail_url || "" }
+    if (!out.testo) { const h = await (await fetch(link, { headers: { "User-Agent": "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)", "Accept-Language": "it-IT,it;q=0.9" } })).text();
+      out.titolo = out.titolo || meta(h, "og:title"); out.testo = [meta(h, "og:title"), meta(h, "og:description"), meta(h, "description")].filter(Boolean).join("\n"); out.immagine = out.immagine || meta(h, "og:image") }
+  } catch (e) {}
+  return out;
+}
+const b64buf = buf => { let s = "", a = new Uint8Array(buf); for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode.apply(null, a.subarray(i, i + 8192)); return btoa(s) };
+const testoRisposta = r => typeof r === "string" ? r : r && (r.response ?? r.result?.response ?? r.choices?.[0]?.message?.content) || "";
+const primoJSON = t => { if (typeof t === "object" && t) return t; const m = String(t).match(/\{[\s\S]*\}/); try { return m ? JSON.parse(m[0]) : null } catch (e) { return null } };
+async function chiediAI(env, prompt, dataUrl) {
+  const sys = "Sei una istruttrice di fitness italiana. Rispondi solo con un oggetto JSON valido, senza altro testo.";
+  const errori = [];
+  if (dataUrl) {
+    try { const r = await env.AI.run("@cf/meta/llama-4-scout-17b-16e-instruct", { messages: [{ role: "system", content: sys }, { role: "user", content: [{ type: "text", text: prompt }, { type: "image_url", image_url: { url: dataUrl } }] }], max_tokens: 900 }); const j = primoJSON(testoRisposta(r)); if (j) return j } catch (e) { errori.push("scout: " + e.message) }
+    try { const bytes = [...Uint8Array.from(atob(dataUrl.split(",")[1]), c => c.charCodeAt(0))];
+      if (!(await env.DATI.get("ai:licenza"))) { try { await env.AI.run("@cf/meta/llama-3.2-11b-vision-instruct", { prompt: "agree" }) } catch (e) {} await env.DATI.put("ai:licenza", "1") }
+      const r = await env.AI.run("@cf/meta/llama-3.2-11b-vision-instruct", { messages: [{ role: "system", content: sys }, { role: "user", content: prompt }], image: bytes, max_tokens: 900 }); const j = primoJSON(testoRisposta(r)); if (j) return j } catch (e) { errori.push("vision: " + e.message) }
+  }
+  try { const r = await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast", { messages: [{ role: "system", content: sys }, { role: "user", content: prompt }], max_tokens: 900 }); const j = primoJSON(testoRisposta(r)); if (j) return j } catch (e) { errori.push("testo: " + e.message) }
+  throw new Error(errori.join(" | ") || "nessuna risposta");
+}
 
 export default {
   async fetch(req, env) {
@@ -82,6 +110,27 @@ export default {
       prima.aggiornato = new Date().toISOString();
       await env.DATI.put(k, JSON.stringify(prima));
       return json({ ok: true, data, valori: prima });
+    }
+    // l'app → qui: POST /importa {link?, img? (fotogrammi numerati in una sola immagine), n? (quanti riquadri)}
+    if (url.pathname === "/importa" && req.method === "POST") {
+      if (!env.AI) return json({ errore: "Intelligenza artificiale non collegata al servizio" }, 503);
+      let b; try { b = await req.json(); } catch (e) { return json({ errore: "dati non validi" }, 400); }
+      const info = b.link ? await leggiLink(b.link) : { titolo: "", testo: "", immagine: "" };
+      let img = b.img || "", miniatura = "";
+      if (!img && info.immagine) { try { const r = await fetch(info.immagine); if (r.ok) { const t = r.headers.get("content-type") || "image/jpeg"; miniatura = "data:" + t + ";base64," + b64buf(await r.arrayBuffer()); img = miniatura } } catch (e) {} }
+      if (!img && !info.testo && !b.testo) return json({ errore: "Non riesco a leggere questo link. Prova a scegliere il video dal rullino." }, 422);
+      const prompt = `Da questo contenuto social di allenamento ricava UN solo esercizio (il principale).
+Testo del post: """${(info.testo || "") + "\n" + (b.testo || "")}""".
+${b.img ? `L'immagine è una griglia di ${b.n || 9} fotogrammi del video, numerati da 1 a ${b.n || 9} in ordine di tempo.` : img ? "L'immagine è la copertina del video." : "Non c'è immagine."}
+Rispondi SOLO con questo JSON, in italiano semplice:
+{"n":"nome breve dell'esercizio","g":"una tra: ${ZONE.join(", ")}","reps":"ripetizioni (es. \"12\") oppure secondi (es. \"30 s\")","sets":2,"s":["3-6 passi brevi e chiari su come farlo"],"m":"muscoli che lavorano","e":["2-3 errori da evitare"],"inizio":numero del fotogramma con la posizione iniziale (0 se non ci sono fotogrammi),"fine":numero del fotogramma con la posizione finale (0 se non ci sono fotogrammi)}`;
+      try {
+        const es = await chiediAI(env, prompt, img);
+        if (!ZONE.includes(es.g)) es.g = "Gambe";
+        es.s = Array.isArray(es.s) ? es.s.map(String).slice(0, 8) : []; es.e = Array.isArray(es.e) ? es.e.map(String).slice(0, 4) : [];
+        es.sets = Math.min(4, Math.max(1, parseInt(es.sets) || 2)); es.reps = String(es.reps || "12");
+        return json({ ok: true, es, miniatura, titolo: info.titolo });
+      } catch (e) { return json({ errore: "L'intelligenza artificiale non ha risposto: " + e.message }, 502) }
     }
     // Health Auto Export → qui: POST /tutto con tutti i dati di Salute (raggruppati per giorno)
     if (url.pathname === "/tutto" && req.method === "POST") {

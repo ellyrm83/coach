@@ -5,6 +5,7 @@
   "compatibility_date": "2025-01-01",
   "workers_dev": true,
   "assets": { "directory": "./sito", "binding": "ASSETS", "run_worker_first": true },
+  "ai": { "binding": "AI" },
   "kv_namespaces": [{ "binding": "DATI", "id": "454d9410d0e84ae5a7ed1290ea9889fe" }]
   // La CHIAVE si inserisce nel pannello Cloudflare come "Segreto"
 }
