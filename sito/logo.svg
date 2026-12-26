@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
  <defs>
   <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9b80c6"/><stop offset="1" stop-color="#6a4c98"/></linearGradient>
-  <linearGradient id="s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b9d3b1"/><stop offset="1" stop-color="#8fae88"/></linearGradient>
+  <linearGradient id="s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a9d1f5"/><stop offset="1" stop-color="#5d9bd8"/></linearGradient>
  </defs>
  <rect width="512" height="512" rx="0" fill="url(#g)"/>
  <circle cx="256" cy="268" r="150" fill="none" stroke="#ffffff" stroke-opacity=".16" stroke-width="22"/>
  <g transform="translate(-24,14)">
- <!-- foglia di salvia dietro la figura -->
+ <!-- foglia azzurra dietro la figura -->
  <path d="M150 380 C 150 260, 250 190, 372 176 C 360 300, 290 380, 150 380 Z" fill="url(#s)" opacity=".95"/>
  <path d="M168 366 C 230 300, 290 250, 352 196" fill="none" stroke="#6a4c98" stroke-opacity=".35" stroke-width="6" stroke-linecap="round"/>
  <!-- figura che si allunga -->
