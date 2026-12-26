@@ -1229,7 +1229,9 @@ document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g
  const sp=e.target.closest("[data-speak]");if(sp)parla(sp.dataset.speak)});
 render(location.hash.slice(1)&&VIEWS[location.hash.slice(1)]&&!["player","guidaCollo","scheda","seduta","mscheda","guidaCav","reel","guida","impScheda","impNuovo"].includes(location.hash.slice(1))?location.hash.slice(1):"home");
 const aggiorna=async()=>{const c=await sincronizza();const v=location.hash.slice(1)||"home";if((c||ultimoSync)&&["home","","diario"].includes(v)&&!document.activeElement?.matches?.("input,textarea,select"))render(v==="diario"?"diario":"home")};
-aggiorna();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")aggiorna()});setInterval(aggiorna,300000);
+/* all'apertura rilegge subito e poi dopo 10 e 25 secondi: il tempo che l'automazione di Comandi mandi i dati nuovi */
+const aggiornaApertura=()=>{aggiorna();setTimeout(aggiorna,10000);setTimeout(aggiorna,25000)};
+aggiornaApertura();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")aggiornaApertura()});setInterval(aggiorna,300000);
 try{if("serviceWorker" in navigator&&location.protocol==="https:"&&!/claude/.test(location.host))navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
 }
 </script>
