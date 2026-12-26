@@ -847,7 +847,7 @@ regImp();
 try{fetch("importati.json",{cache:"no-store"}).then(r=>r.ok?r.json():[]).then(a=>{IMPJSON=Array.isArray(a)?a:[];regImp()}).catch(()=>{})}catch(e){}
 const impFoto=(e,k)=>{const v=e["f"+k];return !v?"icon-192.png":/^(data:|https?:|img\/)/.test(v)?v:"img/i/"+v};
 const PERICOLO=[[/salt|jump|burpee|balz|corsa|sprint/i,"Ci sono salti o scatti: con la pressione, il cuore e la caviglia fai la versione senza salto, lenta."],[/crunch|sit.?up|addominali|v.?up|russian/i,"Somiglia a un crunch: con la diastasi meglio di no. Usa dead bug o respiro con il trasverso."],[/plank|push.?up|piegament/i,"Tenuta sull'addome: guarda che la pancia non faccia la cresta, tenute brevi."],[/sopra la testa|overhead|militar|lento avanti/i,"Braccia sopra la testa: attenzione alla spalla destra, carico leggero."],[/pesant|bilanciere|max|massimal/i,"Carichi pesanti: per te sempre leggero e senza trattenere il fiato."]];
-const avvisiImp=e=>{const t=[e.n,e.link,(e.s||[]).join(" "),e.note||""].join(" ");return PERICOLO.filter(([r])=>r.test(t)).map(([,m])=>m)};
+const avvisiImp=e=>{const t=[e.n,e.link,(e.s||[]).join(" "),e.note||""].join(" ");return(e.note?[e.note]:[]).concat(PERICOLO.filter(([r])=>r.test(t)).map(([,m])=>m))};
 const piccola=(src,max=520)=>new Promise(ok=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",.78))};im.onerror=()=>ok("");im.src=src});
 VIEWS.importa=()=>{head("Esercizi importati");const L=IMP();
  app.innerHTML=`<button class="co" id="iNew" style="width:100%;min-height:58px;font-size:18px">＋ Importa un esercizio</button>
