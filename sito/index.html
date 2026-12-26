@@ -168,6 +168,7 @@ body.reelon{overflow:hidden}
 .rscale button{min-height:56px;font-size:22px;border-radius:16px;background:#eef4f3;color:#14201f}
 .rscale button.on{background:#14201f;color:#fff}
 a.btn,label.btn{display:flex;align-items:center;justify-content:center;border-radius:14px;min-height:44px;padding:10px 16px;font-weight:700;background:var(--coral);color:#fff}
+.pesoBox{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--teal2);border-radius:16px;padding:10px 14px;margin:8px 0 4px}
 .alert:not(.ok):not(.warn):not(.stop){background:#eef4f3;color:var(--soft);font-weight:500}
 </style>
 
@@ -388,8 +389,11 @@ const cibo=st=>{
 
 /* i miei parametri di oggi, da Salute */
 const PAR=[["peso","Peso","kg"],["passi","Passi",""],["kcalAttive","Kcal attive",""],["minAllenamento","Minuti di esercizio",""],["fcRiposo","Battito a riposo","bpm"],["fcMedia","Battito medio","bpm"],["fcMax","Battito massimo","bpm"],["hrv","Variabilità cardiaca","ms"],["pas","Pressione massima","mmHg"],["pad","Pressione minima","mmHg"],["spo2","Ossigeno","%"],["respiro","Respiri al minuto",""],["sonno","Sonno","ore"],["km","Camminata","km"],["acqua","Acqua","ml"],["grassoCorporeo","Grasso corporeo","%"],["vo2max","VO2 max",""]];
-const parametri=()=>{const d=D.diario.find(x=>x.data===oggi())||{},v=PAR.filter(([k])=>d[k]!=null);if(!v.length&&!(d.allenamenti||[]).length)return"";
- return`<div class="card"><b>I miei parametri di oggi</b>${turnoOggiTxt()?`<div class="muted" style="margin-top:4px">🗓 Turno di oggi: <b>${esc(turnoOggiTxt())}</b> · dal Bullet Journal</div>`:""}<div class="row" style="margin-top:6px">${v.map(([k,n,u])=>`<div style="flex:1 1 90px"><div style="font-size:18px;font-weight:800;color:var(--teal)">${esc(typeof d[k]==="number"?Math.round(d[k]*10)/10:d[k])}${u?" <span class='muted' style='font-size:12px'>"+u+"</span>":""}</div><div class="muted">${n}</div></div>`).join("")}</div>
+const ultimoPeso=()=>{const l=D.diario.filter(x=>x.peso!=null).sort((a,b)=>a.data<b.data?-1:1);if(!l.length)return null;const u=l[l.length-1],sett=l.filter(x=>x.data<=giornoPrima(u.data,7)).pop();return{peso:u.peso,data:u.data,diff:sett?Math.round((u.peso-sett.peso)*10)/10:null}};
+const giornoPrima=(k,n)=>{const d=new Date(k+"T12:00:00");d.setDate(d.getDate()-n);return d.toISOString().slice(0,10)};
+const parametri=()=>{const d=D.diario.find(x=>x.data===oggi())||{},v=PAR.filter(([k])=>d[k]!=null&&k!=="peso"),up=ultimoPeso();if(!v.length&&!(d.allenamenti||[]).length&&!up)return"";
+ const riga=up?`<div class="pesoBox"><div><div style="font-size:28px;font-weight:800;color:var(--teal)">${String(Math.round(up.peso*10)/10).replace(".",",")} <span class="muted" style="font-size:14px">kg</span></div><div class="muted">Peso · ${up.data===oggi()?"oggi":new Date(up.data+"T12:00:00").toLocaleDateString("it-IT",{day:"numeric",month:"short"})}</div></div>${up.diff!=null?`<div class="pill ${up.diff<=0?"ok":""}" style="flex:0 0 auto">${up.diff>0?"+":""}${String(up.diff).replace(".",",")} kg in 7 giorni</div>`:""}</div>`:"";
+ return`<div class="card"><b>I miei parametri di oggi</b>${riga}${turnoOggiTxt()?`<div class="muted" style="margin-top:4px">🗓 Turno di oggi: <b>${esc(turnoOggiTxt())}</b> · dal Bullet Journal</div>`:""}<div class="row" style="margin-top:6px">${v.map(([k,n,u])=>`<div style="flex:1 1 90px"><div style="font-size:18px;font-weight:800;color:var(--teal)">${esc(typeof d[k]==="number"?Math.round(d[k]*10)/10:d[k])}${u?" <span class='muted' style='font-size:12px'>"+u+"</span>":""}</div><div class="muted">${n}</div></div>`).join("")}</div>
  ${(d.misurePressione||[]).length>1?`<p class="muted" style="margin:6px 0 0">Pressione oggi: ${d.misurePressione.map(x=>esc(x.ora)+" "+x.pas+"/"+x.pad).join(" · ")}</p>`:""}
  ${(d.allenamenti||[]).length?`<p class="muted" style="margin:6px 0 0">Allenamenti dall'Apple Watch: ${d.allenamenti.map(a=>esc(a.nome)+" "+a.min+" min"+(a.kcal!=null?", "+a.kcal+" kcal":"")+(a.fcMedia!=null?", battito medio "+Math.round(a.fcMedia):"")).join(" · ")}</p>`:""}</div>`};
 
