@@ -329,6 +329,7 @@ const turnoOggiTxt=()=>{const t=(D.turni||{})[oggi()];if(!t)return"";const h=x=>
 const sincronizza=async()=>{if(!CFG.url||!CFG.chiave)return false;leggiTurni();
  try{const r=await fetch(CFG.url.replace(/\/$/,"")+"/salute?giorni=30",{headers:{"X-Chiave":CFG.chiave}});if(!r.ok)throw new Error(r.status);
   const righe=await r.json();let cambiato=false;
+  const agg=righe.map(x=>x.aggiornato).filter(Boolean).sort().pop();if(agg)D.saluteAgg=agg;
   righe.forEach(s=>{const d=D.diario.find(x=>x.data===s.data)||{data:s.data};const prima=JSON.stringify(d);
    Object.entries(s).forEach(([k,v])=>{if(v==null||k==="data"||k==="aggiornato")return;d[{fc:"fcRiposo",kcal:"kcalAttive"}[k]||k]=v});
    if(JSON.stringify(d)!==prima){D.diario=D.diario.filter(x=>x.data!==s.data).concat(d);cambiato=true}});
@@ -488,7 +489,8 @@ VIEWS.home=st=>{setTimeout(()=>{if(infAttivo()&&!$("bGuarita")){app.insertAdjace
  ${(()=>{const pr=prontezza(),cb=cibo(st),col={verde:"ok",giallo:"warn",rosso:"stop"}[pr.liv];
   return`<div class="card"><b>Come sta il corpo oggi</b>
   <div class="alert ${col}" style="margin:8px 0">${pr.dati?{verde:"Verde: allenamento normale.",giallo:"Giallo: allenamento più leggero.",rosso:"Rosso: oggi solo recupero."}[pr.liv]:"Nessun dato da Salute oggi: premi Aggiorna da Apple Salute."}${pr.m.length?"<br><span style='font-weight:500'>"+esc(pr.m.join(" · ").replace(/^./,c=>c.toUpperCase()))+"</span>":""}</div>
-  ${ultimoSync?`<p class="muted" style="margin:0 0 8px">Dati di Salute aggiornati alle ${ultimoSync.toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})}</p>`:syncErr?`<p class="muted" style="margin:0 0 8px">${esc(syncErr)}</p>`:""}
+  ${(()=>{if(syncErr&&!D.saluteAgg)return`<p class="muted" style="margin:0 0 8px">${esc(syncErr)}</p>`;if(!D.saluteAgg)return"";const t=new Date(D.saluteAgg),min=Math.round((Date.now()-t)/60000),ora=t.toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"}),quando=t.toDateString()===new Date().toDateString()?"alle "+ora:t.toLocaleDateString("it-IT",{day:"numeric",month:"short"})+" alle "+ora;
+   return min>40?`<div class="alert warn" style="margin:0 0 8px">Dati di Salute arrivati ${quando}.<button class="co" id="bHAE" style="width:100%;margin-top:8px">Aggiorna adesso da Salute</button></div>`:`<p class="muted" style="margin:0 0 8px">Dati di Salute arrivati ${quando}</p>`})()}
   <b>Da mettere in Yazio oggi</b><div class="row" style="margin-top:6px;text-align:center">${[["kcal",cb.k],["proteine",cb.P+" g"],["carboidrati",cb.C+" g"],["grassi",cb.G+" g"]].map(([l,v])=>`<div style="flex:1 1 60px"><div style="font-size:22px;font-weight:800;color:var(--teal)">${v}</div><div class="muted">${l}</div></div>`).join("")}</div>
   <p class="muted" style="margin:6px 0 0">${esc(cb.m.join(" · "))}</p>
   ${(()=>{const d=D.diario.find(x=>x.data===oggi())||{};if(d.kcalCibo==null&&d.proteine==null)return"";
@@ -500,7 +502,8 @@ VIEWS.home=st=>{setTimeout(()=>{if(infAttivo()&&!$("bGuarita")){app.insertAdjace
  <div class="tiles">
   ${[["checkin","run","Allenamento","Il giorno di oggi, guidato"],["collo","neck","Collo e trapezio","Ogni giorno, 10 minuti"],["cardio","heart","Cardio da zero","Timer e intervalli"],["linfatico","leg","Gambe leggere","Automassaggio guidato"],["tecnica","cam","Controllo tecnica","Con la fotocamera"],["diario","book","Diario","Peso, misure, sintomi"],["manuale","dumb","Manuale","49 schede illustrate"],["importa","plus","Importa","Da reel e video"],["gambe","drop","Gambe leggere","Circolazione e drenaggio"],["esercizi","list","Il mio programma","Le schede di oggi"],["coach","chat","Parla col coach","Apre Claude"],["impost","gear","Impostazioni","Voce, backup"]].map(([g,i,b,sp],k)=>`<button class="tile${g==="coach"?" hi":""}" data-go="${g}"><span class="ic">${IC[i]}</span><div><b>${b}</b><br><span>${sp}</span></div></button>`).join("")}
  </div>`;
- $("bLeggi").onclick=async()=>{$("bLeggi").textContent="Aggiorno…";await sincronizza();vai("home")};
+ const aggiornaHAE=()=>{location.href="shortcuts://run-shortcut?name="+encodeURIComponent("Aggiorna Coach")};
+ $("bLeggi").onclick=aggiornaHAE;const bh=$("bHAE");if(bh)bh.onclick=aggiornaHAE;
 };
 
 /* ---------- CHECK-IN ---------- */
