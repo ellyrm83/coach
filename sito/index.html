@@ -1188,7 +1188,7 @@ VIEWS.impost=()=>{
  <label><input type="checkbox" id="cbV" ${D.voce?"checked":""} style="width:auto;min-height:0;margin-right:8px">Voce che guida</label>
  <label><input type="checkbox" id="cbW" ${D.watch?"checked":""} style="width:auto;min-height:0;margin-right:8px">Uso l'Apple Watch per registrare gli allenamenti</label>
  <label><input type="checkbox" id="cbC" ${D.viaCardio?"checked":""} style="width:auto;min-height:0;margin-right:8px">Il cardiologo mi ha dato il via libera per intervalli e carichi alti</label>
- <label for="inU">Indirizzo del progetto Coach in Claude</label><input id="inU" value="${esc(D.coachUrl)}" placeholder="https://claude.ai/project/...">
+ <label for="inU">Link della chat con il coach in Claude</label><input id="inU" value="${esc(D.coachUrl)}" placeholder="https://claude.ai/chat/..."><p class="muted" style="margin:4px 0 0">Incolla il link della chat che vuoi aprire con «Parla col coach».</p>
  <p></p><button id="bSv" style="width:100%">Salva</button></div>
  <div class="card"><h3>Dati di Apple Salute</h3><p class="muted">L'indirizzo del servizio dati e la chiave segreta, gli stessi messi nei Comandi Rapidi.</p>
  <label for="inSu">Indirizzo del servizio</label><input id="inSu" value="${esc(CFG.url)}" placeholder="https://coach-dati.....workers.dev">
