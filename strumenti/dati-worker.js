@@ -205,7 +205,7 @@ Rispondi SOLO con questo JSON, in italiano semplice:
     }
     // app → qui: GET /salute?giorni=30
     if (url.pathname === "/salute" && req.method === "GET") {
-      const g = Math.min(90, parseInt(url.searchParams.get("giorni") || "30", 10) || 30), out = [];
+      const g = Math.min(800, parseInt(url.searchParams.get("giorni") || "30", 10) || 30), out = [];
       const base = new Date(oggiRoma() + "T12:00:00Z");
       for (let i = 0; i < g; i++) {
         const d = new Date(base - i * 864e5).toISOString().slice(0, 10), v = await env.DATI.get("salute:" + d);
