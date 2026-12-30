@@ -727,7 +727,7 @@ VIEWS.homeFam=st=>{head("Il mio coach");const P=D.profilo||{},nome=(D.io&&D.io.n
  :`<p class="muted">${fatto?"Allenamento di oggi fatto, bravo!":(P.obiettivo.includes(", ")?"Obiettivi: ":"Obiettivo: ")+esc(P.obiettivo)+(P.sport?" · "+esc(P.sport):"")}</p><div class="row" style="margin-top:10px"><button class="co" data-go="${allenPronto()&&!fatto?"seduta":"checkin"}">${allenPronto()&&!fatto?"Vai all'allenamento":fatto?"Rifallo o fanne un altro":"Allenamento di oggi"}</button><button class="sec" data-go="chat">Parla col coach</button></div>`}</div>
  <div class="card"><b>Questa settimana</b><div class="muted">${sett} allenamenti${P.giorni?" su "+P.giorni:""}</div><div class="bar" style="margin-top:8px"><i style="width:${Math.min(100,P.giorni?sett/P.giorni*100:sett*25)}%"></i></div></div>
  ${parametri()}${cardCorpo(D.diario,D.profilo)}
- <div class="tiles">${[["chat","chat","Parla col coach","Dimmi cosa vuoi fare"],["checkin","run","Allenamento","Su misura per te"],["profilo","book","Il mio profilo","Misure, obiettivo, salute"],["grafici","heart","Grafici","Peso, calorie, attività"],["diario","book","Diario","Peso, misure, sintomi"],["collo","neck","Collo e trapezio","Ogni giorno, 10 minuti"],["cardio","heart","Cardio","Timer e intervalli"],["gambe","drop","Gambe leggere","Circolazione e drenaggio"],["linfatico","leg","Automassaggio gambe","Guidato"],["tecnica","cam","Controllo tecnica","Con la fotocamera"],["manuale","dumb","Schede esercizi","A casa e in palestra"],["importa","plus","Importa","Da reel e video"],["impost","gear","Impostazioni","Collegamenti, backup"]].map(([g,i,b,sp])=>`<button class="tile" data-go="${g}"><b>${b}</b><span class="muted">${sp}</span></button>`).join("")}</div>`};
+ <div class="tiles">${[["chat","chat","Parla col coach","Dimmi cosa vuoi fare"],["checkin","run","Allenamento","Su misura per te"],["profilo","book","Il mio profilo","Misure, obiettivo, salute"],["grafici","heart","Grafici","Peso, calorie, attività"],["diario","book","Diario","Peso, misure, sintomi"],["collo","neck","Collo e trapezio","Ogni giorno, 10 minuti"],["cardio","heart","Cardio","Timer e intervalli"],["allunga","leg","Allungamento","Per sciogliere i muscoli"],["tecnica","cam","Controllo tecnica","Con la fotocamera"],["manuale","dumb","Schede esercizi","A casa e in palestra"],["importa","plus","Importa","Da reel e video"],["impost","gear","Impostazioni","Collegamenti, backup"]].map(([g,i,b,sp])=>`<button class="tile" data-go="${g}"><b>${b}</b><span class="muted">${sp}</span></button>`).join("")}</div>`};
 const progLocale=(c)=>{const base=c&&c.sento&&Object.keys(CURA).some(k=>k!=="stanca"&&CURA[k].re.test(c.sento.toLowerCase()))?curaLocale(c.sento):null,min=(D.profilo&&D.profilo.minuti)||45;
  const R=[E("Camminata o cyclette","5 minuti",["Ritmo comodo, poi un po' più svelto."],"Scalda muscoli e articolazioni."),E("Mobilità articolare","1 giro",["Cerchi con collo, spalle, anche, ginocchia e caviglie, 8 per lato."],"Prepara le articolazioni.")];
  const C=[E("Squat","3 x 12",["Piedi alla larghezza delle spalle, scendi col sedere indietro.","Ginocchia in linea con le punte."],"Gambe e glutei."),E("Rematore con elastico","3 x 12",["Elastico alla porta, tira i gomiti indietro stringendo le scapole."],"Schiena e postura."),E("Affondi alternati","3 x 8 per gamba",["Passo lungo, ginocchio dietro verso terra, busto dritto."],"Forza ed equilibrio."),E("Flessioni (anche sulle ginocchia)","3 x 8-12",["Corpo in linea, petto verso terra, risali spingendo."],"Petto, spalle e braccia."),E("Plank","3 x 30 secondi",["Gomiti sotto le spalle, pancia dentro, respira."],"Addome e schiena."),E("Ponte glutei","3 x 15",["Spingi coi talloni e solleva il bacino."],"Glutei e catena posteriore.")];
@@ -827,6 +827,70 @@ VIEWS.allenChat=()=>{head("Allenamento dal coach");const a=D.allenChat;if(!a)ret
  const bc=$("bCura");if(bc)bc.onclick=()=>{D.logs.push({data:oggi(),tipo:"cura",titolo:a.titolo});save();bc.textContent="Fatto ✓";bc.disabled=true};
  app.querySelectorAll(".curaEs").forEach(el=>el.onclick=ev=>{if(!ev.target.closest("button,details,.mov"))el.classList.toggle("fatto")})};
 
+
+/* ---------- ALLUNGAMENTO MUSCOLARE (per tutti) ----------
+   Allungamento statico dolce: 30-45 secondi, senza molleggiare, respirando; un leggero tirare va bene, il dolore no. */
+const S2=(n,sec,lati,come,zona)=>({n,sec,lati,come,zona});
+const ALLUNGA={
+ completo:{t:"Tutto il corpo",min:15,x:[
+  S2("Respiro lungo da sdraiati",45,0,"Ginocchia piegate, inspira dal naso gonfiando la pancia, espira lenta dalla bocca.","rilassamento"),
+  S2("Ginocchia al petto",40,0,"Abbraccia le ginocchia e dondola piano a destra e sinistra.","schiena bassa"),
+  S2("Torsione da sdraiati",35,1,"Ginocchia piegate che cadono di lato, braccia aperte, spalle a terra, sguardo dall'altra parte.","schiena e fianchi"),
+  S2("Posteriore coscia con elastico o asciugamano",40,1,"Sdraiato, gamba tesa verso l'alto con la fascia sotto la pianta, l'altra a terra.","dietro le cosce"),
+  S2("Piriforme (figura 4)",40,1,"Caviglia sul ginocchio opposto, porta la gamba sotto verso il petto.","glutei"),
+  S2("Affondo basso per il flessore dell'anca",40,1,"Un ginocchio a terra, bacino in avanti, pancia dentro, busto dritto.","davanti dell'anca"),
+  S2("Quadricipite sul fianco",35,1,"Sdraiato sul fianco, prendi la caviglia e porta il tallone verso il gluteo, ginocchia vicine.","davanti della coscia"),
+  S2("Polpaccio al muro",35,1,"Mani al muro, gamba dietro tesa con il tallone a terra.","polpacci"),
+  S2("Posizione del bambino",45,0,"Seduto sui talloni, braccia avanti, fronte giù, respira verso la schiena.","schiena"),
+  S2("Pettorali alla porta",35,0,"Avambracci sugli stipiti, piccolo passo avanti.","petto e spalle"),
+  S2("Trapezio",30,1,"Orecchio verso la spalla, l'altra mano scende verso il pavimento.","collo")]},
+ gambe:{t:"Gambe e anche",min:12,x:[
+  S2("Posteriore coscia con fascia",45,1,"Sdraiato, gamba tesa in alto con la fascia, senza piegare il ginocchio.","dietro le cosce"),
+  S2("Adduttori a farfalla",45,0,"Seduto, piante dei piedi unite, ginocchia che scendono, schiena dritta.","interno coscia"),
+  S2("Piriforme (figura 4)",40,1,"Caviglia sul ginocchio opposto, porta la gamba sotto verso il petto.","glutei"),
+  S2("Affondo basso",40,1,"Ginocchio dietro a terra, bacino avanti, braccio dello stesso lato in alto.","flessori dell'anca"),
+  S2("Quadricipite in piedi",35,1,"Tieniti al muro, tallone verso il gluteo, ginocchia vicine.","davanti della coscia"),
+  S2("Polpaccio e soleo al muro",30,1,"Prima con la gamba dietro tesa, poi piegando un po' il ginocchio.","polpacci"),
+  S2("Gambe al muro",60,0,"Sdraiato con le gambe appoggiate al muro, respira.","scarico")]},
+ schiena:{t:"Schiena, spalle e collo",min:12,x:[
+  S2("Gatto-cammello lento",45,0,"A quattro zampe, inarca e arrotonda la schiena seguendo il respiro.","colonna"),
+  S2("Posizione del bambino con braccia di lato",40,1,"Dal bambino, porta le mani verso destra e poi verso sinistra.","fianchi e dorsali"),
+  S2("Apertura del libro",35,1,"Sul fianco, ginocchia piegate, apri il braccio sopra fino all'altro lato seguendolo con lo sguardo.","schiena alta"),
+  S2("Dorsali alla sbarra o alla porta",30,0,"Mani in alto sulla sbarra o sullo stipite, sedere indietro, lascia allungare i fianchi.","dorsali"),
+  S2("Pettorali alla porta",35,0,"Avambracci sugli stipiti, piccolo passo avanti.","petto"),
+  S2("Spalla dietro",30,1,"Braccio davanti al petto, l'altra mano sopra il gomito.","spalla"),
+  S2("Trapezio",30,1,"Orecchio verso la spalla, mano opposta giù.","collo"),
+  S2("Elevatore della scapola",30,1,"Naso verso l'ascella, mano dietro la testa senza tirare.","collo e scapola")]},
+ sport:{t:"Dopo la partita o la corsa",min:10,x:[
+  S2("Camminata lenta e respiro",60,0,"Cammina piano finché il fiato torna normale.","defaticamento"),
+  S2("Quadricipite in piedi",35,1,"Tieniti a qualcosa, tallone verso il gluteo.","davanti della coscia"),
+  S2("Posteriore coscia in piedi",35,1,"Tallone su un gradino, gamba tesa, busto in avanti a schiena dritta.","dietro le cosce"),
+  S2("Adduttori in affondo laterale",35,1,"Gambe larghe, piega un ginocchio e allunga l'altra gamba.","interno coscia (pubalgia)"),
+  S2("Flessori dell'anca in affondo",35,1,"Ginocchio dietro a terra, bacino avanti.","anca"),
+  S2("Polpaccio al muro",35,1,"Gamba dietro tesa, tallone a terra.","polpacci"),
+  S2("Glutei da seduto",35,1,"Seduto, caviglia sul ginocchio opposto, busto avanti.","glutei")]}};
+let guidaAll=null;
+VIEWS.allunga=(st,quale)=>{head("Allungamento");if(guidaAll){clearInterval(guidaAll.t);guidaAll=null}
+ quale=ALLUNGA[quale]?quale:null;
+ if(!quale){app.innerHTML=`<div class="card"><p class="muted">Allungamento dolce: tieni ogni posizione respirando, senza molleggiare. Un leggero tirare va bene, il dolore no. Più lo fai, più i muscoli si sciolgono: l'ideale è 4-5 volte a settimana, anche la sera.</p></div>
+  ${Object.keys(ALLUNGA).map(k=>`<button class="card" data-al="${k}" style="display:block;width:100%;text-align:left"><b>${ALLUNGA[k].t}</b><div class="muted">${ALLUNGA[k].min} minuti · ${ALLUNGA[k].x.length} posizioni</div></button>`).join("")}
+  <div class="card"><b>Vuoi un allungamento su misura?</b><p class="muted">Scrivi al coach dove ti senti rigido: te lo prepara lui.</p><button class="sec" data-go="chat" style="width:100%">Parla col coach</button></div>`;
+  app.querySelectorAll("[data-al]").forEach(b=>b.onclick=()=>VIEWS.allunga(st,b.dataset.al));return}
+ const R=ALLUNGA[quale],passi=[];R.x.forEach(x=>{if(x.lati){passi.push({...x,lato:"lato destro"});passi.push({...x,lato:"lato sinistro"})}else passi.push(x)});
+ let i=0,rest=passi[0].sec,pausa=true;
+ const disegna=()=>{const p=passi[i];app.innerHTML=`<div class="card" style="text-align:center"><div class="muted">${i+1} di ${passi.length} · ${esc(R.t)}</div>
+  <h2 style="margin:8px 0 2px">${esc(p.n)}</h2>${p.lato?`<div class="pill">${p.lato}</div>`:""}<div class="muted" style="margin-top:4px">${esc(p.zona)}</div>
+  <div id="alT" style="font-size:64px;font-weight:800;color:var(--teal);margin:14px 0">${rest}</div><p>${esc(p.come)}</p>
+  <div class="row" style="margin-top:12px"><button class="sec" id="alPrev" style="flex:0 0 auto">‹</button><button class="co" id="alGo">${pausa?"▶ Via":"⏸ Pausa"}</button><button class="sec" id="alNext" style="flex:0 0 auto">›</button></div></div>
+  <div class="card"><b>Le posizioni</b><ol class="cl">${passi.map((x,j)=>`<li style="${j===i?"font-weight:700;color:var(--teal)":j<i?"opacity:.5":""}">${esc(x.n)}${x.lato?" · "+x.lato:""} · ${x.sec}"</li>`).join("")}</ol></div>`;
+  $("alGo").onclick=()=>{pausa=!pausa;if(!pausa){bip(660);parla(p.n+(p.lato?", "+p.lato:"")+". "+p.come)}disegna()};
+  $("alNext").onclick=()=>vaiA(i+1);$("alPrev").onclick=()=>vaiA(Math.max(0,i-1))};
+ const vaiA=j=>{if(j>=passi.length){clearInterval(guidaAll.t);guidaAll=null;D.logs.push({data:oggi(),tipo:"allungamento",titolo:"Allungamento: "+R.t});save();bip(880);bip(1100);parla("Fatto, ottimo lavoro.");
+   app.innerHTML=`<div class="card" style="text-align:center"><h2>Fatto ✓</h2><p class="muted">${esc(R.t)} · ${R.min} minuti</p><button class="co" data-go="home" style="width:100%">Torna alla Home</button></div>`;return}
+  i=j;rest=passi[i].sec;if(!pausa)parla(passi[i].n+(passi[i].lato?", "+passi[i].lato:"")+". "+passi[i].come);disegna()};
+ guidaAll={t:setInterval(()=>{if(pausa||!$("alT"))return;rest--;if(rest===3)bip(520,90);if(rest<=0){bip(880);vaiA(i+1);return}$("alT").textContent=rest},1000)};
+ disegna()};
+
 /* ---------- HOME ---------- */
 const hookInf=()=>{const b=$("bGuarita");if(b)b.onclick=()=>{D.infortunio=null;save();vai("home")}};
 VIEWS.home=st=>{if(fam())return VIEWS.homeFam(st);setTimeout(()=>{if(infAttivo()&&!$("bGuarita")){app.insertAdjacentHTML("afterbegin",bannerInf());hookInf()}},0);
@@ -859,7 +923,7 @@ VIEWS.home=st=>{if(fam())return VIEWS.homeFam(st);setTimeout(()=>{if(infAttivo()
   <div class="bar" style="margin-top:8px"><i style="width:${Math.min(100,st.minCardio/1.5)}%"></i></div>
   <button class="ghost" id="bLeggi" style="padding-left:0">Aggiorna da Apple Salute ›</button></div>
  <div class="tiles">
-  ${[["checkin","run","Allenamento","Il giorno di oggi, guidato"],["collo","neck","Collo e trapezio","Ogni giorno, 10 minuti"],["cardio","heart","Cardio da zero","Timer e intervalli"],["linfatico","leg","Gambe leggere","Automassaggio guidato"],["tecnica","cam","Controllo tecnica","Con la fotocamera"],["diario","book","Diario","Peso, misure, sintomi"],["manuale","dumb","Manuale","49 schede illustrate"],["importa","plus","Importa","Da reel e video"],["gambe","drop","Gambe leggere","Circolazione e drenaggio"],["esercizi","list","Il mio programma","Le schede di oggi"],["chat","chat","Parla col coach","Chat nell'app"],["coach","chat","Coach in Claude","Apre Claude"],["profilo","book","Il mio profilo","Misure e obiettivi"],["famiglia","heart","Famiglia","Adriano, Fabio…"],["impost","gear","Impostazioni","Voce, backup"]].map(([g,i,b,sp],k)=>`<button class="tile${g==="coach"?" hi":""}" data-go="${g}"><span class="ic">${IC[i]}</span><div><b>${b}</b><br><span>${sp}</span></div></button>`).join("")}
+  ${[["checkin","run","Allenamento","Il giorno di oggi, guidato"],["collo","neck","Collo e trapezio","Ogni giorno, 10 minuti"],["cardio","heart","Cardio da zero","Timer e intervalli"],["linfatico","leg","Gambe leggere","Automassaggio guidato"],["tecnica","cam","Controllo tecnica","Con la fotocamera"],["diario","book","Diario","Peso, misure, sintomi"],["manuale","dumb","Manuale","49 schede illustrate"],["importa","plus","Importa","Da reel e video"],["gambe","drop","Gambe leggere","Circolazione e drenaggio"],["allunga","leg","Allungamento","Per sciogliere i muscoli"],["esercizi","list","Il mio programma","Le schede di oggi"],["chat","chat","Parla col coach","Chat nell'app"],["coach","chat","Coach in Claude","Apre Claude"],["profilo","book","Il mio profilo","Misure e obiettivi"],["famiglia","heart","Famiglia","Adriano, Fabio…"],["impost","gear","Impostazioni","Voce, backup"]].map(([g,i,b,sp],k)=>`<button class="tile${g==="coach"?" hi":""}" data-go="${g}"><span class="ic">${IC[i]}</span><div><b>${b}</b><br><span>${sp}</span></div></button>`).join("")}
  </div>`;
  const aggiornaHAE=()=>{location.href="shortcuts://run-shortcut?name="+encodeURIComponent("Aggiorna Coach")};
  $("bLeggi").onclick=aggiornaHAE;const bh=$("bHAE");if(bh)bh.onclick=aggiornaHAE;
