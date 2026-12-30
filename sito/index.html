@@ -413,6 +413,13 @@ const adatta=(sess,c)=>{
   if(!sess.x.some(x=>x.id==="deadbug"))sess.x.push(S("deadbug",0,2,"8 per lato"));
   note.unshift("Caviglia destra (giorno "+g+" di 7): solo esercizi da sdraiata o seduta. Rematore e alzate da seduta, senza caricare il piede.")}
  c=c||{energia:3};
+ if(c.sento){const t=c.sento.toLowerCase(),neg=/(dolor|male|fastidi|tira|gonfi|blocc|rigid|fitt|brucia|infiamm|contrattur|stort|tendin)/.test(t),cv={...c};
+  const zona=(re,k)=>{if(re.test(t)&&neg&&(cv[k]|0)<5)cv[k]=5};
+  zona(/spall|braccio|gomito|polso|mano/,"spalla");zona(/ginocch/,"ginocchio");zona(/schiena|lomb|sciatic|dorsal|fianco/,"schiena");zona(/collo|cervical|trapezi/,"cervicale");
+  if(/stanc|sfinit|distrutt|dormito poco|notte|esaust|giù di corda/.test(t)&&cv.energia>2)cv.energia=2;
+  if(/capogir|testa leggera|giramento/.test(t))cv.capogiri=true;
+  if(/caviglia|piede|tallone|polpacc/.test(t)&&neg){sess={...sess,x:sess.x.filter(x=>{if(IN_PIEDI.includes(x.id)){note.push(EX[x.id].n+": tolto, hai scritto che senti caviglia o piede.");return false}return true})};if(!sess.x.some(x=>x.id==="deadbug"))sess.x.push(S("deadbug",0,2,"8 per lato"))}
+  c=cv}
  if(pr.liv==="giallo"&&c.energia>2){c={...c,energia:2};note.push("Dai dati di Salute ("+pr.m.join(", ")+"): oggi intensità ridotta.")}
  const sp=c.spalla|0,gi=c.ginocchio|0,sc=c.schiena|0,ce=c.cervicale|0,en=c.energia||3;
  sess.x.forEach(x=>{
@@ -432,7 +439,8 @@ const adatta=(sess,c)=>{
  return{x:out,note,warm:sess.warm};
 };
 const _home=()=>0;
-const rosso=c=>c&&(c.formicolio||c.palpitazioni||[c.spalla,c.ginocchio,c.schiena,c.cervicale].some(v=>(v|0)>=7));
+const ALLARME_TXT=/petto|torace|fiato corto|mancanza d[ie] fiato|svenut|svenire|formicol|intorpid|addormentat[oa] (il|la) (braccio|gamba|viso)|vista offuscata|parlare male|forte mal di testa improvviso/i;
+const rosso=c=>c&&(c.formicolio||ALLARME_TXT.test(c.sento||"")||c.palpitazioni||[c.spalla,c.ginocchio,c.schiena,c.cervicale].some(v=>(v|0)>=7));
 
 const bannerInf=()=>{if(!infAttivo())return"";const g=infGiorno();return`<div class="card" style="border:2px solid var(--coral)"><b>${esc(D.infortunio.zona)}: giorno ${g} di 7</b>
  <ul style="margin:8px 0 0;padding-left:20px">${g<=2?"<li>Oggi niente carico sul piede: usa le stampelle.</li>":"<li>Carico solo quanto lo tolleri, con le stampelle.</li>"}<li>Ghiaccio 20 minuti più volte al giorno, con un panno: mai a contatto con la pelle.</li><li>Gel antinfiammatorio 1 volta al giorno per 6 giorni.</li><li>Gamba in alto quando sei seduta o sdraiata.</li></ul>
@@ -595,12 +603,29 @@ VIEWS.checkin=st=>{
  <label><input type="checkbox" id="cbCap" ${c.capogiri?"checked":""} style="width:auto;min-height:0;margin-right:8px">Un po' di capogiri o testa leggera</label>
  <label><input type="checkbox" id="cbPal" ${c.palpitazioni?"checked":""} style="width:auto;min-height:0;margin-right:8px">Palpitazioni, battito veloce a riposo o pressione alta oggi</label>
  <label><input type="checkbox" id="cbForm" ${c.formicolio?"checked":""} style="width:auto;min-height:0;margin-right:8px">Formicolio o intorpidimento, vertigini forti, dolore acuto o al petto</label>
+ <label style="margin-top:14px">Cos'altro senti oggi?</label>
+ <textarea id="taSento" rows="3" placeholder="Per esempio: dolore alla spalla destra quando alzo il braccio, caviglia ancora gonfia, stanca dopo il turno di notte" style="width:100%">${esc(c.sento||"")}</textarea>
+ <p class="muted" style="margin:4px 0 0">Puoi anche dettarlo con il microfono della tastiera. Il coach rifà l'allenamento in base a quello che scrivi.</p>
  <p class="muted">Allenati ad almeno 2 ore dai pasti: con ernia iatale e reflusso è più facile.</p>
  <p></p><button class="co" id="bGo" style="width:100%">Vedi l'allenamento di oggi</button></div>`;
  app.querySelectorAll(".scale").forEach(s=>s.onclick=e=>{const b=e.target.closest("button");if(!b)return;c[s.dataset.k]=+b.dataset.v;s.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b))});
- $("bGo").onclick=()=>{c.formicolio=$("cbForm").checked;c.capogiri=$("cbCap").checked;c.palpitazioni=$("cbPal").checked;D.checkin[oggi()]=c;save();vai("seduta")};
+ $("bGo").onclick=()=>{c.sento=$("taSento").value.trim();c.formicolio=$("cbForm").checked;c.capogiri=$("cbCap").checked;c.palpitazioni=$("cbPal").checked;D.checkin[oggi()]=c;save();vai("seduta")};
 };
 
+
+/* ---------- ADATTAMENTO CON L'INTELLIGENZA ARTIFICIALE (testo libero del check-in) ---------- */
+let adattaInCorso=false;
+const chiediAdatta=async(a,c)=>{try{const cat=Object.keys(EX).filter(k=>!/^i_/.test(k)).map(k=>({id:k,n:EX[k].n,z:(EX[k].v&&EX[k].v[0]&&EX[k].v[0].m)||""}));
+ const r=await fetch(CFG.url.replace(/\/$/,"")+"/adatta",{method:"POST",headers:{"Content-Type":"application/json","X-Chiave":CFG.chiave},body:JSON.stringify({testo:c.sento,esercizi:a.x.map(x=>({id:x.id,n:EX[x.id].n,sets:x.sets,reps:x.reps})),catalogo:cat,infortunio:infAttivo()?D.infortunio.zona:""})});
+ if(!r.ok)return null;const j=await r.json();return j&&!j.errore?j:null}catch(e){return null}};
+const applicaAI=(a,r)=>{const ok=id=>id&&EX[id];
+ if(r.stop){a.x=a.x.filter(x=>["respiro","trasverso"].includes(x.id));a.note.unshift("Per quello che hai scritto oggi meglio fermarsi: solo respiri. Se il sintomo non passa o peggiora, senti il medico; con dolore al petto o fiato corto chiama il 112.");return}
+ (r.togli||[]).forEach(t=>{if(!ok(t.id))return;const i=a.x.findIndex(x=>x.id===t.id);if(i>=0){a.x.splice(i,1);a.note.push(EX[t.id].n+": tolto"+(t.perche?", "+t.perche:"")+".")}});
+ (r.sostituisci||[]).forEach(t=>{if(!ok(t.da)||!ok(t.a))return;if(IN_PIEDI.includes(t.a)&&infAttivo())return;const i=a.x.findIndex(x=>x.id===t.da);if(i<0||a.x.some(x=>x.id===t.a))return;
+  a.x[i]={...a.x[i],id:t.a,v:0};a.note.push(EX[t.da].n+" → "+EX[t.a].n+(t.perche?": "+t.perche:"")+".")});
+ (r.aggiungi||[]).slice(0,2).forEach(t=>{if(!ok(t.id)||a.x.some(x=>x.id===t.id))return;if(IN_PIEDI.includes(t.id)&&infAttivo())return;a.x.push(S(t.id,0,Math.min(3,Math.max(1,t.sets|0||2)),String(t.reps||"10")));a.note.push("Aggiunto "+EX[t.id].n+(t.perche?": "+t.perche:"")+".")});
+ if(r.meno)a.x=a.x.map(x=>({...x,sets:Math.max(1,x.sets-1)}));
+ if(r.nota)a.note.unshift("Coach: "+String(r.nota).slice(0,300))};
 /* ---------- SEDUTA ---------- */
 VIEWS.seduta=st=>{
  if(!st)return vai("home");
@@ -613,7 +638,10 @@ VIEWS.seduta=st=>{
   ${pr.allarme?`<div class="alert stop">${esc(pr.allarme)}: con la tua storia (pericardite, palpitazioni) senti il medico oggi stesso. Se hai dolore al petto o fiato corto, chiama il 112.</div>`:""}
   <div class="card"><h3>Al posto della seduta</h3><ul class="cl"><li>10 respiri con la pancia e pavimento pelvico</li><li>Routine del collo, versione dolce</li><li>${pr.allarme?"Riposo":"Camminata tranquilla 15 minuti"}</li><li>Gambe in alto 5-10 minuti</li></ul><button class="sec" data-go="collo">Collo</button></div>`;return}
  const a=adatta(s,c);
- app.innerHTML=`${a.note.length?`<div class="alert warn">${a.note.map(esc).join("<br>")}</div>`:""}
+ if(c&&c.sento){const ai=c.ai&&c.ai.testo===c.sento?c.ai.r:null;
+  if(ai)applicaAI(a,ai);
+  else if(CFG.url&&CFG.chiave&&!adattaInCorso){adattaInCorso=true;chiediAdatta(a,c).then(r=>{adattaInCorso=false;if(r){c.ai={testo:c.sento,r};D.checkin[oggi()]=c;save()}if(location.hash==="#seduta")VIEWS.seduta(stato())})}}
+ app.innerHTML=`${adattaInCorso?`<div class="alert ok">Il coach sta rifacendo l'allenamento in base a quello che hai scritto…</div>`:""}${a.note.length?`<div class="alert warn">${a.note.map(esc).join("<br>")}</div>`:""}
  ${D.watch?`<div class="alert ok">Prima di cominciare avvia sull'Apple Watch l'allenamento "Forza tradizionale". Alla fine fermalo dall'orologio.</div>`:""}
  <button class="co" id="bReel" style="width:100%;margin:6px 0 12px;min-height:60px;font-size:18px">▶︎ Modalità video con musica</button>
  <div class="card"><div class="row"><div><b>Riscaldamento</b><div class="muted">${esc(a.warm||s.warm)}</div></div></div></div>

@@ -44,7 +44,7 @@ const paginaEntra = errore => new Response(`<!doctype html><html lang="it"><head
 <style>body{font-family:-apple-system,system-ui,sans-serif;background:#7a5ca8;color:#fff;margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center}form{background:#fff;color:#14201f;border-radius:24px;padding:28px 22px;width:86%;max-width:340px;box-shadow:0 20px 50px rgba(0,0,0,.25)}h1{margin:0 0 6px;font-size:26px}p{margin:0 0 16px;color:#5b6866}input{width:100%;box-sizing:border-box;font-size:18px;padding:14px;border:2px solid #dbe6e4;border-radius:14px;margin-bottom:12px}button{width:100%;font-size:18px;font-weight:700;padding:14px;border:0;border-radius:14px;background:#3f7bbf;color:#fff}.e{color:#c0392b;font-weight:700}</style></head>
 <body><form method="post" action="/entra" id="f"><h1>Il mio coach</h1><p>App privata di Elisa.</p>${errore ? '<p class="e">Parola non giusta, riprova.</p>' : ""}<input type="password" name="p" id="p" placeholder="Parola d'accesso" autocomplete="current-password" required><button>Entra</button></form>
 <script>document.getElementById("f").onsubmit=function(){try{var s=JSON.parse(localStorage.getItem("coach.servizio")||"{}");s.url=location.origin;s.chiave=document.getElementById("p").value;localStorage.setItem("coach.servizio",JSON.stringify(s))}catch(e){}}</script></body></html>`, { status: errore ? 401 : 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
-const API = ["/salute", "/stato", "/tutto", "/importa", "/turni"];
+const API = ["/salute", "/stato", "/tutto", "/importa", "/turni", "/adatta"];
 /* le altre app private di Elisa che possono parlare con il Coach */
 const AMICHE = ["https://bullet-journal.e-piersantelli.workers.dev", "https://ellyrm83.github.io"];
 /* ---- importa un esercizio da un link o da fotogrammi, con l'intelligenza artificiale di Cloudflare (piano gratuito) ---- */
@@ -113,6 +113,21 @@ export default {
       prima.aggiornato = new Date().toISOString();
       await env.DATI.put(k, JSON.stringify(prima));
       return json({ ok: true, data, valori: prima });
+    }
+    // l'app → qui: POST /adatta {testo, esercizi:[{id,n,sets,reps}], catalogo:[{id,n,z}], infortunio}
+    if (url.pathname === "/adatta" && req.method === "POST") {
+      if (!env.AI) return json({ errore: "Intelligenza artificiale non collegata al servizio" }, 503);
+      let b; try { b = await req.json(); } catch (e) { return json({ errore: "dati non validi" }, 400); }
+      const testo = String(b.testo || "").slice(0, 600);
+      if (!testo.trim()) return json({ errore: "testo vuoto" }, 400);
+      const prompt = `Una donna di 43 anni, sovrappeso, con diastasi addominale di 2,5 cm, ernia iatale e una pericardite in passato, sta per fare questo allenamento a casa:
+${(b.esercizi || []).map(x => `- ${x.id}: ${x.n}, ${x.sets} x ${x.reps}`).join("\n")}
+${b.infortunio ? "Infortunio in corso: " + b.infortunio + "\n" : ""}Oggi scrive come si sente: "${testo}"
+Esercizi disponibili per sostituire (id: nome [zona]):
+${(b.catalogo || []).map(x => `${x.id}: ${x.n}${x.z ? " [" + x.z + "]" : ""}`).join("\n")}
+Adatta l'allenamento in modo prudente, come farebbe un fisioterapista: togli o sostituisci gli esercizi che caricano le zone dolenti, scegliendo solo id dall'elenco disponibili; riduci le serie se è stanca o dolorante. Se descrive dolore al petto, mancanza di fiato, svenimento, formicolio o perdita di forza, metti stop a true.
+Rispondi solo con questo JSON: {"stop":false,"meno":false,"togli":[{"id":"","perche":""}],"sostituisci":[{"da":"","a":"","perche":""}],"aggiungi":[{"id":"","sets":2,"reps":"10","perche":""}],"nota":"una o due frasi in italiano semplice, dando del tu"}`;
+      try { const j = await chiediAI(env, prompt); return json(j); } catch (e) { return json({ errore: "AI: " + e.message }, 502); }
     }
     // l'app → qui: POST /importa {link?, img? (fotogrammi numerati in una sola immagine), n? (quanti riquadri)}
     if (url.pathname === "/importa" && req.method === "POST") {
