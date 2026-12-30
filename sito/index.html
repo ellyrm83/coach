@@ -107,7 +107,7 @@ span.chip{display:inline-flex;align-items:center;min-height:30px;padding:4px 12p
 .mcard b{font-size:15px;line-height:1.2;padding:0 4px}.mcard span{font-size:12px;color:var(--soft);padding:0 4px}.mcard i{color:var(--ok);font-style:normal;font-weight:700}
 .mov{position:relative;background:#fff;border-radius:18px;overflow:hidden;aspect-ratio:408/461;max-height:62vh;margin:0 auto}
 .mov img{position:absolute;inset:0;width:100%;height:calc(100% - 52px);object-fit:contain;transition:opacity .5s ease}
-.mov .svgf{position:absolute;inset:0;top:0;left:0;right:0;bottom:0}.mcard .th svg{display:block}.mov .fin{opacity:0}.mov.end .fin{opacity:1}
+.mov .svgf{position:absolute;top:0;left:0;right:0;bottom:62px}.mcard .th svg{display:block}.mov .fin{opacity:0}.mov.end .fin{opacity:1}
 .mov.play .fin{animation:movi 5s ease-in-out infinite}
 @keyframes movi{0%,22%{opacity:0}42%,62%{opacity:1}84%,100%{opacity:0}}
 .movbar{position:absolute;left:8px;right:8px;bottom:8px;display:flex;gap:4px;background:#f1ecf7;border-radius:14px;padding:4px}
@@ -901,10 +901,10 @@ const ABBINA=[[/tens|elettrostim|\bems\b/,"k","tens"],[/(cyclette|bike|bici|spin
 const schedaDi=e=>{const t=String(e.n||"").toLowerCase(),tutto=t+" "+(e.come||[]).join(" ").toLowerCase();
  const nm=MAN.find(x=>x.n.toLowerCase()===t),kn=CASA.find(x=>x.n.toLowerCase()===t);const a=kn?[0,"k",kn.id]:nm?[0,"m",nm.id]:ABBINA.find(x=>x[0].test(t));if(!a||!a[1])return null;
  if(a[1]==="k")return{t:"k",id:a[2]};
- if(a[1]==="m"){if(!MAN.some(x=>x.id===a[2]))return null;const v=/elastic|fit ?band|banda/.test(tutto)||!/manubri|bilancier|macchin|cavo|cavi|palestra|panca|kettlebell/.test(tutto)&&!["box-squat","affondo-indietro","step-up-basso","dead-bug","bird-dog","side-plank-facilitato","plank-alla-panca","bear-hold","piegamenti-al-muro","piegamenti-inclinati"].includes(a[2])?"b":"c";return{t:"m",id:a[2],v}}
+ if(a[1]==="m"){if(!MAN.some(x=>x.id===a[2]))return null;const v=/macchin|\bcav[oi]\b|palestra/.test(tutto)?"c":/fit ?band|elastic|banda/.test(tutto)?"b":"h";return{t:"m",id:a[2],v}}
  return EX[a[2]]?{t:"e",id:a[2],v:a[3]||0}:null};
-const figEs=e=>{const k=schedaDi(e);if(!k)return"";const kk=k.t==="k"?CASA.find(z=>z.id===k.id):null,x=kk||(k.t==="m"?MAN.find(z=>z.id===k.id)[k.v]:EX[k.id].v[k.v]);
- return`<div style="margin:8px 0">${kk?figCasa(kk,"play"):k.t==="m"?mov(k.id,k.v,"play"):figura(k.id,k.v)}</div><details class="spiega"><summary style="cursor:pointer;font-weight:700;color:var(--teal);padding:6px 0">Come si fa, passo passo</summary><ol class="cl" style="margin:4px 0">${x.s.map(t=>`<li>${esc(t)}</li>`).join("")}</ol><p class="muted" style="margin:4px 0"><b>Errori da evitare:</b> ${x.e.map(esc).join(" ")}</p><p class="muted" style="margin:4px 0"><b>Muscoli:</b> ${esc([].concat(x.m).join(", "))}</p></details>
+const figEs=e=>{const k=schedaDi(e);if(!k)return"";const kk=k.t==="k"?CASA.find(z=>z.id===k.id):null,x=kk||(k.t==="m"?versione(k.id,k.v):EX[k.id].v[k.v]);
+ return`<div style="margin:8px 0">${kk?figCasa(kk,"play"):k.t==="m"?x.fig("play"):figura(k.id,k.v)}</div><details class="spiega"><summary style="cursor:pointer;font-weight:700;color:var(--teal);padding:6px 0">Come si fa, passo passo</summary><ol class="cl" style="margin:4px 0">${x.s.map(t=>`<li>${esc(t)}</li>`).join("")}</ol><p class="muted" style="margin:4px 0"><b>Errori da evitare:</b> ${x.e.map(esc).join(" ")}</p><p class="muted" style="margin:4px 0"><b>Muscoli:</b> ${esc([].concat(x.m).join(", "))}</p></details>
  <button class="sec" ${kk?`data-casa="${k.id}"`:k.t==="m"?`data-m="${k.id}" data-mv="${k.v}"`:`data-ex="${k.id}" data-v="${k.v}"`} style="width:100%;margin-top:6px">${kk&&kk.prog?"Apri con timer guidato":"Apri la scheda"}: ${esc(kk?kk.n:k.t==="m"?MAN.find(z=>z.id===k.id).n:EX[k.id].n)}</button>`};
 const boxCura=(c,inCorso)=>`<div class="card" style="border:2px solid var(--teal2)"><span class="pill">Su misura per te oggi</span><h2 style="margin:8px 0 4px">${esc(c.titolo||"Seduta di cura")}</h2>
  ${c.nota?`<p class="muted" style="margin:0 0 8px">${esc(c.nota)}</p>`:""}${inCorso?`<p class="muted" style="margin:0 0 8px">Il coach la sta personalizzando ancora meglio…</p>`:""}
@@ -1395,26 +1395,26 @@ const figura=(id,v)=>{if(PIMG[id])return movB(`img/p/${id}-${Math.min(v+1,PIMG[i
  if(m)return mov(m[0],m[1],"play");
  return`<div class="fig"><img src="img/${id}-${v+1}.jpg" alt="${esc(EX[id]?.n||"")}" onerror="this.parentNode.innerHTML='<span>Figura in arrivo dal programma</span>'"></div>`};
 const nelProgramma=id=>Object.entries(MAPV).filter(([,a])=>a.some(x=>x&&x[0]===id)).map(([k])=>k);
-let mCap="",mVer="c",mQ="",mCur="";
+let mCap="",mVer="h",mQ="",mCur="";
 VIEWS.manuale=()=>{
  head("Manuale");
  const lista=MAN.filter(e=>(!mCap||e.cap===mCap)&&(!mQ||(e.n+" "+e.c.m.join(" ")+" "+e.b.m.join(" ")).toLowerCase().includes(mQ.toLowerCase())));
- app.innerHTML=`<button class="banner" data-go="casa"><div><b>Con i miei attrezzi</b><span>Cyclette, tapis roulant, elastici, cerchio, rullo e altro</span></div></button><div class="seg" role="tablist" style="margin-top:12px"><button data-mver="c" class="${mVer==="c"?"on":""}">In palestra</button><button data-mver="b" class="${mVer==="b"?"on":""}">Con fit band</button></div>
+ app.innerHTML=`<button class="banner" data-go="casa"><div><b>Con i miei attrezzi</b><span>Cyclette, tapis roulant, elastici, cerchio, rullo e altro</span></div></button><div class="seg" role="tablist" style="margin-top:12px"><button data-mver="h" class="${mVer==="h"?"on":""}">A casa</button><button data-mver="c" class="${mVer==="c"?"on":""}">Palestra</button><button data-mver="b" class="${mVer==="b"?"on":""}">Fit band</button></div>
  <input type="search" id="mQ" placeholder="Cerca esercizio o muscolo" value="${esc(mQ)}" aria-label="Cerca" style="margin-top:12px">
  <div class="chips scroll" style="margin-top:10px"><button class="chip ${!mCap?"on":""}" data-mcap="">Tutti</button>${CAPI.map(c=>`<button class="chip ${mCap===c?"on":""}" data-mcap="${c}">${c}</button>`).join("")}</div>
  <p class="muted" style="margin:10px 2px">${lista.length} esercizi · tocca una scheda per vederla in movimento</p>
- <div class="mgrid">${lista.map(e=>`<button class="mcard" data-m="${e.id}"><div class="th"><img src="img/m/${e.id}-${mVer}1.jpg" alt="" loading="lazy"></div><b>${esc(e.n)}</b><span>${esc(e.cap)}${!fam()&&nelProgramma(e.id).length?" · <i>nel programma</i>":""}</span></button>`).join("")||`<p class="muted">Nessun esercizio trovato.</p>`}</div>`;
+ <div class="mgrid">${lista.map(e=>`<button class="mcard" data-m="${e.id}"><div class="th">${versione(e.id,mVer).mini}</div><b>${esc(e.n)}</b><span>${esc(mVer==="h"?versione(e.id,"h").att:e.cap)}${!fam()&&nelProgramma(e.id).length?" · <i>nel programma</i>":""}</span></button>`).join("")||`<p class="muted">Nessun esercizio trovato.</p>`}</div>`;
  const q=$("mQ");q.oninput=()=>{mQ=q.value;const p=q.selectionStart;VIEWS.manuale();const n=$("mQ");n.focus();try{n.setSelectionRange(p,p)}catch(e){}};
 };
 const leggiPassi=(passi,i,el)=>{try{speechSynthesis.cancel()}catch(e){}
  const lis=[...el.querySelectorAll("li")];const vai1=k=>{lis.forEach((l,j)=>l.classList.toggle("now",j===k));if(k>=passi.length){lis.forEach(l=>l.classList.remove("now"));return}
   try{const u=new SpeechSynthesisUtterance(passi[k]);u.lang="it-IT";if(voceIt)u.voice=voceIt;u.rate=.95;u.onend=()=>{lis[k].classList.add("done");setTimeout(()=>vai1(k+1),700)};speechSynthesis.speak(u)}catch(e){}};vai1(i)};
 VIEWS.mscheda=(st,id,ver)=>{
- const k=MAN.findIndex(x=>x.id===id),e=MAN[k];if(!e)return vai("manuale");mCur=id;ver=ver||mVer;head(e.n);const x=e[ver];
+ const k=MAN.findIndex(x=>x.id===id),e=MAN[k];if(!e)return vai("manuale");mCur=id;ver=ver||mVer;head(e.n);const x=versione(id,ver);
  const prog=nelProgramma(id),pr=MAN[k-1],nx=MAN[k+1];
- app.innerHTML=`<div class="seg"><button data-sver="c" class="${ver==="c"?"on":""}">In palestra</button><button data-sver="b" class="${ver==="b"?"on":""}">Con fit band</button></div>
- <div class="card">${mov(id,ver,"play")}
-  <div class="row" style="margin-top:12px;flex-wrap:wrap;gap:6px"><span class="pill co" style="flex:0 0 auto">${esc(x.t)}</span><span class="pill" style="flex:0 0 auto">${esc(e.cap)}</span>${!fam()&&prog.length?`<span class="pill ok" style="flex:0 0 auto">Nel tuo programma</span>`:""}</div>
+ app.innerHTML=`<div class="seg"><button data-sver="h" class="${ver==="h"?"on":""}">A casa</button><button data-sver="c" class="${ver==="c"?"on":""}">Palestra</button><button data-sver="b" class="${ver==="b"?"on":""}">Fit band</button></div>
+ <div class="card">${x.fig("play")}
+  <div class="row" style="margin-top:12px;flex-wrap:wrap;gap:6px"><span class="pill co" style="flex:0 0 auto">${esc(x.t)}</span><span class="pill" style="flex:0 0 auto">${esc(e.cap)}</span>${x.att?`<span class="pill" style="flex:0 1 auto">🏠 ${esc(x.att)}</span>`:""}${!fam()&&prog.length?`<span class="pill ok" style="flex:0 0 auto">Nel tuo programma</span>`:""}</div>
   <h3 style="margin-top:14px">Muscoli che lavorano</h3><div class="chips" style="margin-top:6px">${x.m.map(m=>`<span class="chip on red">${esc(m)}</span>`).join("")}</div>
  </div>
  ${!fam()&&SPALLA.includes(id)?`<div class="alert warn">Spalla destra: fallo solo se oggi non fa male, con carico leggero e senza superare l'altezza delle spalle.</div>`:""}
@@ -1424,6 +1424,7 @@ VIEWS.mscheda=(st,id,ver)=>{
  <div class="card"><div class="row" style="flex-wrap:nowrap"><h3 style="flex:1 1 auto">Come si fa</h3><button class="sec" id="bGuida" style="flex:0 0 auto">🔊 Guidami</button></div>
   <ol class="steps" id="passi">${x.s.map(t=>`<li>${esc(t)}</li>`).join("")}</ol><p class="muted" style="margin:4px 0 0">Tocca un passo quando l'hai fatto.</p></div>
  <div class="card"><h3>Errori da evitare</h3><ul class="xs">${x.e.map(t=>`<li>${esc(t)}</li>`).join("")}</ul></div>
+ ${x.alt&&x.alt.length?`<div class="card"><h3>Altri modi con i tuoi attrezzi</h3>${x.alt.map(a=>`<div class="ex"><b>${esc(a[0])}</b><div class="muted">${esc(a[1])}</div>${a[2]?`<button class="ghost" data-casa="${a[2]}" style="padding:4px 0">Apri la scheda ›</button>`:""}</div>`).join("")}</div>`:""}
  <div class="card"><h3>Le tue serie</h3><p class="muted" style="margin:4px 0 10px">2–3 serie da 10–15 ripetizioni, lente e controllate. Tocca un pallino a fine serie: parte il recupero.</p>
   <div class="sets">${[1,2,3].map(n=>`<button class="dot" data-set="${n}" aria-label="Serie ${n}">${n}</button>`).join("")}</div>
   <div class="big" id="rest" style="font-size:44px;margin-top:12px" hidden>1:00</div></div>
@@ -1511,6 +1512,68 @@ const frontale=(tipo)=>{const V="#7a5ca8",A="#3f7bbf",P="#e3c3b0";
  const k=tipo==="apri"?[126,282]:[166,242];
  return`<svg viewBox="0 0 408 461" width="100%" height="100%" style="display:block;background:#fff" aria-hidden="true"><line x1="20" x2="388" y1="432" y2="432" stroke="#e7e1ee" stroke-width="4"/>${R(96,262,216,22,"#55525f")}${R(112,284,14,146)}${R(282,284,14,146)}${T([[204,134],[204,246]],A,76)}${T([[172,136],[136,196],[150,250]],P,17)}${T([[236,136],[272,196],[258,250]],P,17)}<circle cx="204" cy="66" r="29" fill="${P}"/><path d="M175 66a29 29 0 0 1 58 0q-29 -18 -58 0z" fill="#5b4636"/>${T([[182,262],[k[0],306],[k[0]+6,412]],V,30)}${T([[226,262],[k[1],306],[k[1]-6,412]],V,30)}${R(k[0]-14,412,34,16,"#4b3a6e")}${R(k[1]-20,412,34,16,"#4b3a6e")}${T([[k[0]+16,306],[204,tipo==="apri"?266:250],[k[1]-16,306]],"#e0803a",11)}${C(204,tipo==="apri"?266:250,13,"#e0803a")}</svg>`};
 const figCasa=(e,cls)=>{const q=i=>e.vista?frontale(e.f[i][0]):omino.apply(null,e.f[i]);return`<div class="mov ${cls||""}" data-mov><div class="svgf">${q(0)}</div><div class="svgf fin">${q(1)}</div><div class="movbar"><button type="button" data-pos="1">Inizio</button><button type="button" data-pos="2">Fine</button><button type="button" data-pos="play" aria-label="Guarda il movimento">▶︎</button></div></div>`};
+/* ---------- VERSIONE "A CASA" DELLE SCHEDE ---------- */
+/* f: figura (c = foto palestra che va bene anche a casa, b = foto con elastico, k:id = scheda attrezzi, m:id:v = altra scheda, oppure due disegni); s/e solo se diversi; alt: altri modi [attrezzo, come, scheda] */
+const FEMR=[[O([62,398],[104,404],[210,372],[[[268,322],[330,384],[6,-20]],[[272,326],[334,388],[6,-20]]],[[[150,414],[190,418]]],-90),TAPP+C(326,404,20,"#55525f")],[O([62,398],[104,404],[212,352],[[[282,296],[276,384],[6,-20]],[[286,300],[280,388],[6,-20]]],[[[150,414],[190,418]]],-90),TAPP+C(272,404,20,"#55525f")]];
+const POLP=[[O([150,126],[150,172],[146,290],[[[236,300],[240,396],[24,16]],[[240,302],[244,398],[24,16]]],[[[176,232],[222,268]]],0),R(96,304,110,18,"#55525f")+R(108,322,12,106)+R(184,322,12,106)+R(240,412,44,18,"#e0803a",4),MANUB(224,274)],[O([150,126],[150,172],[146,290],[[[236,284],[240,374],[24,26]],[[240,286],[244,376],[24,26]]],[[[176,224],[222,254]]],0),R(96,304,110,18,"#55525f")+R(108,322,12,106)+R(184,322,12,106)+R(240,412,44,18,"#e0803a",4),MANUB(224,260)]];
+const EL="Elastici tubolari con maniglie",FA="Elastico a fascia",PO=" e ancoraggio alla porta";
+const ACASA={
+"leg-extension":{f:"c",att:"Panca con leg extension e dischi",alt:[["Pesetti per le caviglie","Seduta sulla panca, stendi un ginocchio alla volta e tieni 2 secondi."]]},
+"leg-press":{f:"k:squat-perfect",alt:[["Barra da Pilates","Squat contro la resistenza degli elastici.","barra-pilates"],[FA,"Sdraiata, elastico sotto le piante: spingi e distendi le gambe."]]},
+"box-squat":{f:"c",att:"Panca, manubrio o kettlebell",alt:[["Squat Perfect","La molla ti aiuta a risalire.","squat-perfect"],["Barra da Pilates","Squat con gli elastici.","barra-pilates"],["Bilanciere","Appoggiato sulla parte alta delle spalle, mai sul collo."]]},
+"affondo-indietro":{f:"c",att:"Manubri e una sedia",alt:[["Kettlebell","Tenuta al petto con due mani."],["Fascia lunga","Tieniti alla fascia appesa alla sbarra per l'equilibrio."]]},
+"leg-curl-da-seduta":{f:FEMR,att:"Rullo",t:"Talloni sul rullo",s:["Sdraiati, talloni sul rullo, ginocchia quasi distese.","Solleva un po' il bacino, espirando.","Tira il rullo verso il sedere piegando le ginocchia.","Torna indietro in 3 secondi senza appoggiare il bacino."],e:["Far cadere il bacino.","Inarcare la schiena.","Farlo veloce: se vengono i crampi, riduci il movimento."],alt:[["Pesetti per le caviglie","In piedi alla sedia, porta il tallone verso il gluteo."],[EL,"Seduta, cavigliera agganciata in basso davanti: piega il ginocchio."]]},
+"ponte-per-femorali":{f:"c",att:"Panca e tappetino",alt:[["Palla da Pilates","Stringila tra le ginocchia.","palla-ponte"],["Rullo","Talloni sul rullo, fermo."],["Manubrio","Appoggiato sulle anche."]]},
+"adductor-machine":{f:"k:thigh-master",alt:[["Cerchio da Pilates","Sdraiata, stringi il cerchio tra le ginocchia.","cerchio-interno"],["Palla da Pilates","Stringila mentre fai il ponte.","palla-ponte"]]},
+"calf-da-seduta":{f:POLP,att:"Panca, manubri e mattoncino",t:"Manubri sulle ginocchia",s:["Siediti sulla panca, avampiedi sul mattoncino, talloni in basso.","Appoggia i manubri sulle cosce, vicino alle ginocchia.","Sali sulle punte espirando e tieni 1 secondo.","Scendi in 3 secondi, sotto il livello del mattoncino."],e:["Rimbalzare in basso.","Appoggiare i pesi sulla rotula.","Mattoncino che scivola: mettilo sul tappetino."],alt:[["Corpo libero","In piedi alla sedia, 3 x 20."],["Manubri","In piedi, un manubrio per mano."]]},
+"step-up-basso":{f:"c",att:"Gradino stabile e manubri",alt:[["Pesetti per le caviglie","Sali e scendi lentamente."],["Kettlebell","Una mano sola, poi cambia."]]},
+"hip-thrust":{f:"b",att:"Panca, bilanciere o manubrio",t:"Peso sulle anche",s:["Scapole sul bordo della panca, piedi larghi come le anche.","Bilanciere o manubrio sulle anche, con un asciugamano sotto.","Espira e solleva il bacino stringendo i glutei.","Tieni 2 secondi, poi scendi piano."],e:["Inarcare la schiena in alto.","Spingere sulle punte.","Panca che scivola: appoggiala al muro."],alt:[[FA,"Sopra le ginocchia, spingendole in fuori."],["Palla da Pilates","Tra le ginocchia, ponte a terra.","palla-ponte"]]},
+"abductor-machine":{f:"b",att:FA+" e panca",alt:[["Cerchio da Pilates","Ginocchia dentro il cerchio: spingi verso l'esterno."],["Pesetti per le caviglie","Sul fianco, solleva la gamba sopra."]]},
+"kickback-glutei":{f:"k:cavigliere-slancio",alt:[[EL,"Cavigliera agganciata in basso alla porta: porta la gamba indietro."],[FA,"Alle caviglie, mani sulla sedia."]]},
+"abduzione-laterale":{f:"b",att:FA+" o pesetti per le caviglie",alt:[["Pesetti per le caviglie","Stesso movimento, senza elastico."],[EL,"In piedi, cavigliera agganciata in basso alla porta."]]},
+"squat-sumo":{f:"c",att:"Kettlebell o manubrio",alt:[["Barra da Pilates","Piedi larghi sulle staffe.","barra-pilates"],[FA,"Sopra le ginocchia."]]},
+"pull-through":{f:"k:stacco-rumeno",alt:[["Kettlebell","Stesso movimento, con due mani."],[EL,"Agganciato in basso alla porta, tra le gambe."]]},
+"abduzione-in-piedi":{f:"b",att:FA,alt:[["Pesetti per le caviglie","Alla sedia, gamba di lato senza inclinare il busto."]]},
+"chest-press":{f:"m:floor-press:c",att:"Panca e manubri",t:"Panca piana",s:["Schienale piatto, piedi ben appoggiati, scapole vicine.","Manubri ai lati del petto, gomiti a 45°.","Espira e spingi in alto senza far battere i pesi.","Scendi in 3 secondi. A terra va bene lo stesso, come nella figura."],e:["Gomiti larghi come le spalle.","Staccare la schiena.","Polsi piegati."],alt:[[EL,"Ancorati alla porta dietro, spingi in avanti."],["Cerchio da Pilates","Schiaccialo davanti al petto.","cerchio-petto"]]},
+"floor-press":{f:"c",att:"Manubri e tappetino",alt:[["Kettlebell","Una per volta, polso dritto."],["Bilanciere","Presa poco più larga delle spalle."]]},
+"pectoral-machine":{f:"k:cerchio-petto",alt:[["Panca e manubri","Croci: apri fino alle spalle, gomiti morbidi."],[EL,"Ancorati alla porta dietro, chiudi le braccia davanti."]]},
+"panca-inclinata":{f:"c",att:"Panca regolabile e manubri",alt:[["Bilanciere","Appoggio in alto sul petto, carico leggero."],[EL,"Ancorati in basso dietro, spingi in diagonale."]]},
+"croci-dal-basso":{f:"b",att:EL,alt:[["Manubri leggeri","In piedi, dal basso fino all'altezza delle spalle."]]},
+"piegamenti-inclinati":{f:"c",att:"Panca",alt:[["Muro","Più facile."],["Tappetino","A terra sulle ginocchia, più difficile."]]},
+"lat-machine":{f:"b",att:"Sbarra da porta ed elastici",alt:[["Sbarra","Sospensione con i piedi che aiutano.","sospensione"],["Fascia lunga","Piede o ginocchio nella fascia per la trazione facilitata."],["Panca e manubrio","Pullover: braccia quasi tese, dal petto a dietro la testa."]]},
+"pulley-basso":{f:"k:elastico-pedali",alt:[[EL,"Seduta a terra, ancorati in basso alla porta."],["Bilanciere","Busto inclinato, tira verso l'ombelico."]]},
+"rematore-un-braccio":{f:"c",att:"Panca e manubrio",alt:[["Kettlebell","Stesso movimento."],[EL,"Sotto un piede, tira col gomito vicino."]]},
+"rematore-al-petto":{f:"b",att:EL+PO,alt:[["Panca inclinata e manubri","A pancia in giù sullo schienale, tira i gomiti indietro."],["Elastico a pedali","Da seduta a terra.","elastico-pedali"]]},
+"face-pull":{f:"b",att:EL+PO,alt:[["Manubri leggeri","Busto inclinato, gomiti alti verso il viso."]]},
+"pulldown-braccia-tese":{f:"b",att:"Sbarra da porta ed elastici",alt:[["Panca e manubrio","Pullover leggero, costole ferme."],["Barra da Pilates","Elastici agganciati in alto alla sbarra."]]},
+"bird-dog":{f:"c",att:"Tappetino",alt:[["Pesetti per le caviglie","Per renderlo più difficile."],["Mattoncino","Sulla zona lombare: non deve cadere."]]},
+"rotazione-esterna":{f:"b",att:EL+PO,alt:[["Manubrio da 1-2 kg","Sul fianco, gomito appoggiato al busto."]]},
+"rotazione-interna":{f:"b",att:EL+PO,alt:[["Manubrio da 1-2 kg","Sdraiata sul fianco, braccio sotto, verso la pancia."]]},
+"alzate-laterali":{f:"c",att:"Manubri leggeri",alt:[[EL,"Sotto i piedi, un capo per mano."]]},
+"alzate-frontali":{f:"c",att:"Manubri leggeri",alt:[["Barra da Pilates","Con gli elastici sotto i piedi."],["Kettlebell leggera","Con due mani."]]},
+"reverse-fly":{f:"m:alzata-a-t:c",att:"Panca inclinata e manubri leggeri",t:"Petto sullo schienale",s:["Pancia e petto sulla panca inclinata, testa neutra.","Manubri leggeri sotto le spalle, gomiti morbidi.","Espira e apri le braccia di lato stringendo le scapole.","Torna giù in 3 secondi."],e:["Alzare le spalle.","Dare lo slancio.","Sollevare la testa."],alt:[[FA,"In piedi, aprilo davanti al petto."]]},
+"alzata-a-t":{f:"c",att:"Panca inclinata e manubri leggeri",alt:[["Elastici alla porta","In piedi, braccia aperte a T."]]},
+"curl-al-cavo":{f:"b",att:EL,alt:[["Bilanciere","Palmi in alto, gomiti fermi ai fianchi."],["Manubri","Insieme o alternati."],["Barra da Pilates","Con gli elastici sotto i piedi."]]},
+"curl-a-martello":{f:"c",att:"Manubri",alt:[["Kettlebell","Tenuta ai lati con due mani."],[EL,"Sotto i piedi, palmi uno verso l'altro."]]},
+"curl-alla-panca-scott":{f:"c",att:"Panca con cuscinetto per i gomiti, bilanciere o manubrio",alt:[["Panca inclinata","Un braccio alla volta sullo schienale, col manubrio."]]},
+"pushdown-tricipiti":{f:"b",att:"Sbarra da porta ed elastici",alt:[["Manubrio","Busto inclinato, distendi il gomito indietro."],["Barra da Pilates","Elastici agganciati in alto, spingi verso il basso."]]},
+"kickback-braccia":{f:"c",att:"Panca e manubrio",alt:[[EL,"Ancorati alla porta davanti, busto inclinato."]]},
+"curl-inverso":{f:"c",att:"Bilanciere leggero o manubri",alt:[["Barra da Pilates","Palmi in basso, elastici sotto i piedi."]]},
+"macchina-tricipiti":{f:"b",att:"Panca ed elastici",alt:[["Manubri","Sdraiata, piega solo i gomiti e porta i pesi ai lati della testa."]]},
+"piegamenti-al-muro":{f:"c",att:"Muro",alt:[["Panca","Mani strette sul bordo, più difficile."]]},
+"pallof-press":{f:"b",att:EL+PO,alt:[[FA,"Agganciato alla maniglia della porta chiusa."]]},
+"dead-bug":{f:"c",att:"Tappetino",alt:[["Palla da Pilates","Tra mano e ginocchio opposto: premi e allunga gli altri due."],["Pesetti per le caviglie","Solo se la schiena resta a terra."]]},
+"side-plank-facilitato":{f:"c",att:"Tappetino",alt:[[FA,"Sopra le ginocchia, apri quello in alto."],["Mattoncino","Sotto la mano libera davanti, per l'equilibrio."]]},
+"camminata-con-peso":{f:"c",att:"Kettlebell",alt:[["Manubri","Uno per mano, o uno solo."]]},
+"plank-alla-panca":{f:"c",att:"Panca",alt:[["Tappetino","Sulle ginocchia, avambracci a terra."],["Palla da Pilates","Tra le caviglie: stringila per attivare l'interno coscia."]]},
+"bear-hold":{f:"c",att:"Tappetino",alt:[["Mattoncino","Tra le ginocchia, stringilo."],[FA,"Sopra le ginocchia."]]}
+};
+const immF=(f,cls)=>{if(Array.isArray(f))return`<div class="mov ${cls||""}" data-mov><div class="svgf">${omino.apply(null,f[0])}</div><div class="svgf fin">${omino.apply(null,f[1])}</div><div class="movbar"><button type="button" data-pos="1">Inizio</button><button type="button" data-pos="2">Fine</button><button type="button" data-pos="play" aria-label="Guarda il movimento">▶︎</button></div></div>`;
+ const q=f.split(":");return q[0]==="k"?figCasa(CASA.find(x=>x.id===q[1]),cls):mov(q[1],q[2],cls)};
+/* una scheda del manuale nella versione scelta: c palestra, h a casa, b fit band */
+const versione=(id,v)=>{const e=MAN.find(x=>x.id===id),h=ACASA[id];if(v!=="h"||!h)return{...e[v==="b"?"b":"c"],fig:cls=>mov(id,v==="b"?"b":"c",cls),mini:`<img src="img/m/${id}-${v==="b"?"b":"c"}1.jpg" alt="" loading="lazy">`};
+ const q=typeof h.f==="string"?h.f.split(":"):[],k=q[0]==="k"?CASA.find(x=>x.id===q[1]):null,o=k?{t:k.tag,m:k.m,s:k.s,e:k.e}:e[h.f==="b"?"b":"c"],fr=q.length>1||Array.isArray(h.f)?h.f:"m:"+id+":"+h.f;
+ return{t:h.t||o.t,m:o.m,s:h.s||o.s,e:h.e||o.e,att:h.att||(k&&k.att),alt:h.alt||[],sotto:k?k.n:"",fig:cls=>immF(fr,cls),mini:k?(k.vista?frontale(k.f[1][0]):omino.apply(null,k.f[1])):Array.isArray(h.f)?omino.apply(null,h.f[1]):`<img src="img/m/${fr.split(":")[1]}-${fr.split(":")[2]}1.jpg" alt="" loading="lazy">`}};
 /* allenamenti guidati: [secondi, cosa fare, voce] */
 const ripeti=(n,a)=>Array.from({length:n},()=>a).reduce((x,y)=>x.concat(y),[]);
 const PROG_CARDIO={
@@ -1543,7 +1606,7 @@ VIEWS.cardioGuidato=(st,k,i)=>{const P=PROG_CARDIO[k];if(!P||!P.l[i])return vai(
 VIEWS.esercizi=()=>{
  head("Esercizi");
  const gruppi=[...new Set(Object.values(EX).map(e=>e.g))];
- app.innerHTML=`<button class="banner" data-go="manuale"><img src="img/m/hip-thrust-b2.jpg" alt=""><div><b>Manuale illustrato</b><span>49 schede in movimento, in palestra e con fit band</span></div></button>`+gruppi.map(g=>`<div class="card"><h3>${esc(g)}</h3>${Object.entries(EX).filter(([,e])=>e.g===g).map(([id,e])=>`<div class="ex"><div class="row"><img class="mini" src="${PIMG[id]?`img/p/${id}-11.jpg`:(MAPV[id]||[]).find(Boolean)?`img/m/${(MAPV[id]||[]).find(Boolean)[0]}-${(MAPV[id]||[]).find(Boolean)[1]}1.jpg`:"icon-192.png"}" alt="" loading="lazy"><div><b>${esc(e.n)}</b><div class="muted">${e.v.map(v=>esc(v.t)).join(" · ")}</div></div><button class="ghost" data-ex="${id}" data-v="0">Apri</button></div></div>`).join("")}</div>`).join("");
+ app.innerHTML=`<button class="banner" data-go="manuale"><img src="img/m/hip-thrust-b2.jpg" alt=""><div><b>Manuale illustrato</b><span>49 schede in movimento: a casa, in palestra e con fit band</span></div></button>`+gruppi.map(g=>`<div class="card"><h3>${esc(g)}</h3>${Object.entries(EX).filter(([,e])=>e.g===g).map(([id,e])=>`<div class="ex"><div class="row"><img class="mini" src="${PIMG[id]?`img/p/${id}-11.jpg`:(MAPV[id]||[]).find(Boolean)?`img/m/${(MAPV[id]||[]).find(Boolean)[0]}-${(MAPV[id]||[]).find(Boolean)[1]}1.jpg`:"icon-192.png"}" alt="" loading="lazy"><div><b>${esc(e.n)}</b><div class="muted">${e.v.map(v=>esc(v.t)).join(" · ")}</div></div><button class="ghost" data-ex="${id}" data-v="0">Apri</button></div></div>`).join("")}</div>`).join("");
 };
 VIEWS.scheda=(st,id,v)=>{
  const e=EX[id];if(!e)return vai("esercizi");head(e.n);
