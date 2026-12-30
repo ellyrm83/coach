@@ -623,11 +623,16 @@ VIEWS.sedutaFam=st=>{head("Allenamento di oggi");const t=oggi(),c=D.checkin[t]||
 
 /* ---------- FAMIGLIA: la vista di Elisa ---------- */
 VIEWS.famiglia=(st,chi)=>{head("Famiglia");if(fam())return vai("home");
- const base=CFG.url.replace(/\/$/,"");
+ const base=(CFG.url||location.origin).replace(/\/$/,"");
  app.innerHTML=`<div class="card"><p class="muted">Ognuno usa il Coach dal suo telefono con la sua parola d'accesso e vede solo i suoi dati. Tu puoi vedere anche i loro.</p><div id="famLista" class="muted">Carico…</div>
  <label style="margin-top:12px">Aggiungi una persona</label><div class="row"><input id="famNome" placeholder="Nome, per esempio Adriano"><button id="bFamAdd" style="flex:0 0 auto">Aggiungi</button></div></div><div id="famDett"></div>`;
  const H={"X-Chiave":CFG.chiave,"Content-Type":"application/json"};
- const lista=async()=>{try{const r=await fetch(base+"/utenti",{headers:H});const u=await r.json();
+ const lista=async()=>{if(!CFG.chiave){$("famLista").innerHTML=`Manca la chiave segreta del servizio. Vai in <b>Impostazioni → Dati di Apple Salute</b>, scrivi la chiave e tocca <b>Salva e prova</b>.`;return}
+  let r;try{r=await fetch((base||location.origin)+"/utenti",{headers:H})}catch(e){$("famLista").textContent="Non riesco a collegarmi al servizio: controlla la connessione.";return}
+  if(r.status===401){$("famLista").innerHTML=`Il servizio non riconosce la chiave salvata in questo telefono. Vai in <b>Impostazioni → Dati di Apple Salute</b>, scrivi la chiave segreta (quella messa in Health Auto Export) e tocca <b>Salva e prova</b>.`;return}
+  if(r.status===403){$("famLista").textContent="Solo l'account di Elisa può gestire la famiglia.";return}
+  if(!r.ok){$("famLista").textContent="Il servizio ha risposto con un errore ("+r.status+"). Riprova tra un minuto.";return}
+  try{const u=await r.json();
   $("famLista").innerHTML=u.length?u.map(x=>`<div class="ex"><b>${esc(x.nome)}</b> <span class="muted">· parola d'accesso: <b>${esc(x.parola)}</b></span><div class="row" style="margin-top:6px"><button class="co" data-link="${esc(x.parola)}" data-nome="${esc(x.nome)}">Manda il link</button><button class="sec" data-fam="${esc(x.id)}">Vedi i suoi dati</button><button class="ghost" data-istr="${esc(x.id)}">Come si collega</button></div></div>`).join(""):"Ancora nessuno.";
   $("famLista").querySelectorAll("[data-fam]").forEach(b=>b.onclick=()=>dettaglio(u.find(x=>x.id===b.dataset.fam)));
   $("famLista").querySelectorAll("[data-link]").forEach(b=>b.onclick=async()=>{const l=base+"/entra?p="+encodeURIComponent(b.dataset.link),txt="Ciao "+b.dataset.nome+", questo è il tuo Coach personale. Aprilo con Chrome e poi dal menu ⋮ scegli «Aggiungi a schermata Home»: ";
