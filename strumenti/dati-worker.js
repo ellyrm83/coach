@@ -91,12 +91,16 @@ export default {
     /* l'app: si vede solo dopo aver inserito la parola */
     if (!API.includes(url.pathname)) {
       if (!env.CHIAVE) return new Response("Servizio non configurato", { status: 503 });
-      if (url.pathname === "/entra" && req.method === "POST") {
-        const f = await req.formData(); const p = String(f.get("p") || "");
+      const invito = url.pathname === "/entra" && req.method === "GET" && url.searchParams.get("p");
+      if ((url.pathname === "/entra" && req.method === "POST") || invito) {
+        const p = invito ? String(url.searchParams.get("p")) : String((await req.formData()).get("p") || "");
         let id = null; if (uguali(p, env.PAROLA || env.CHIAVE)) id = ""; else { const u = (await leggiUtenti(env)).find(x => uguali(p, x.parola)); if (u) id = u.id }
         if (id === null) { await new Promise(r => setTimeout(r, 800)); return paginaEntra(true) }
         const scad = String(Date.now() + 365 * 864e5), val = id ? `${scad}.${id}.${await firma(env, scad + "|" + id)}` : `${scad}.${await firma(env, scad)}`;
-        return new Response(null, { status: 303, headers: { Location: "/", "Set-Cookie": `coach_s=${val}; Max-Age=31536000; Path=/; HttpOnly; Secure; SameSite=Lax` } });
+        const ck = `coach_s=${val}; Max-Age=31536000; Path=/; HttpOnly; Secure; SameSite=Lax`;
+        /* link d'invito: salva anche la chiave nel telefono, così i dati si sincronizzano subito */
+        if (invito) return new Response(`<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><script>try{localStorage.setItem("coach.servizio",JSON.stringify({url:location.origin,chiave:${JSON.stringify(p)}}))}catch(e){}location.replace("/")</script>`, { headers: { "Content-Type": "text/html; charset=utf-8", "Set-Cookie": ck, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } });
+        return new Response(null, { status: 303, headers: { Location: "/", "Set-Cookie": ck } });
       }
       if (url.pathname === "/esci") return new Response(null, { status: 303, headers: { Location: "/entra", "Set-Cookie": "coach_s=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax" } });
       if ((await valido(req, env)) === null) return url.pathname === "/entra" || req.headers.get("Accept")?.includes("text/html") ? paginaEntra(false) : new Response("accesso negato", { status: 401 });

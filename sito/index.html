@@ -628,8 +628,11 @@ VIEWS.famiglia=(st,chi)=>{head("Famiglia");if(fam())return vai("home");
  <label style="margin-top:12px">Aggiungi una persona</label><div class="row"><input id="famNome" placeholder="Nome, per esempio Adriano"><button id="bFamAdd" style="flex:0 0 auto">Aggiungi</button></div></div><div id="famDett"></div>`;
  const H={"X-Chiave":CFG.chiave,"Content-Type":"application/json"};
  const lista=async()=>{try{const r=await fetch(base+"/utenti",{headers:H});const u=await r.json();
-  $("famLista").innerHTML=u.length?u.map(x=>`<div class="ex"><b>${esc(x.nome)}</b> <span class="muted">· parola d'accesso: <b>${esc(x.parola)}</b></span><div class="row" style="margin-top:6px"><button class="sec" data-fam="${esc(x.id)}">Vedi i suoi dati</button><button class="ghost" data-istr="${esc(x.id)}">Come si collega</button></div></div>`).join(""):"Ancora nessuno.";
+  $("famLista").innerHTML=u.length?u.map(x=>`<div class="ex"><b>${esc(x.nome)}</b> <span class="muted">· parola d'accesso: <b>${esc(x.parola)}</b></span><div class="row" style="margin-top:6px"><button class="co" data-link="${esc(x.parola)}" data-nome="${esc(x.nome)}">Manda il link</button><button class="sec" data-fam="${esc(x.id)}">Vedi i suoi dati</button><button class="ghost" data-istr="${esc(x.id)}">Come si collega</button></div></div>`).join(""):"Ancora nessuno.";
   $("famLista").querySelectorAll("[data-fam]").forEach(b=>b.onclick=()=>dettaglio(u.find(x=>x.id===b.dataset.fam)));
+  $("famLista").querySelectorAll("[data-link]").forEach(b=>b.onclick=async()=>{const l=base+"/entra?p="+encodeURIComponent(b.dataset.link),txt="Ciao "+b.dataset.nome+", questo è il tuo Coach personale. Aprilo con Chrome e poi dal menu ⋮ scegli «Aggiungi a schermata Home»: ";
+   try{if(navigator.share){await navigator.share({title:"Il mio coach",text:txt,url:l});return}}catch(e){if(e&&e.name==="AbortError")return}
+   try{await navigator.clipboard.writeText(txt+l);b.textContent="Link copiato ✓"}catch(e){prompt("Copia questo link",l)}});
   $("famLista").querySelectorAll("[data-istr]").forEach(b=>b.onclick=()=>istruzioni(u.find(x=>x.id===b.dataset.istr)))}catch(e){$("famLista").textContent="Non riesco a collegarmi al servizio."}};
  const istruzioni=u=>{$("famDett").innerHTML=`<div class="card"><h3>${esc(u.nome)}: come si collega</h3><ol class="cl">
   <li>Sul suo telefono apre Chrome su <b>${esc(base)}</b> e scrive la parola <b>${esc(u.parola)}</b>.</li>
