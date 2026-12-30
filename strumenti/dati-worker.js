@@ -5,7 +5,7 @@
 //   DATI    → collegamento a un archivio KV (Workers KV) chiamato "coach-dati".
 //   PAROLA  → facoltativo: parola per entrare nell'app. Se manca vale la CHIAVE.
 //   ASSETS  → i file dell'app (cartella sito), visibili solo dopo l'accesso.
-const NUM = ["peso", "passi", "sonno", "fc", "hrv", "kcal", "fcMax", "fcMedia", "minAllenamento"];
+const NUM = ["peso", "passi", "sonno", "fc", "hrv", "kcal", "fcMax", "fcMedia", "minAllenamento", "grassoCorporeo", "massaMuscolare", "massaOssea", "acquaCorporea", "grassoViscerale", "vita", "fianchi", "altezza"];
 // Health Auto Export → nome del dato in Salute : [nome nell'app, come si unisce nella giornata]
 const MAPPA = {
   step_count: ["passi", "somma"], resting_heart_rate: ["fc", "media"], heart_rate_variability: ["hrv", "media"],
@@ -208,7 +208,7 @@ Profilo: ${String(b.profilo || "").slice(0, 1500)}
 ${b.attrezzi ? "Attrezzi a casa: " + String(b.attrezzi).slice(0, 700) : ""}
 ${b.dati ? "Dati recenti: " + String(b.dati).slice(0, 600) : ""}
 ${b.allenamento ? "Allenamento di oggi già proposto: " + String(b.allenamento).slice(0, 600) : ""}
-${Array.isArray(b.schede) ? "Esercizi con scheda illustrata nell'app: " + b.schede.slice(0, 80).map(x => String(x).slice(0, 40)).join(", ") + ". Quando sono adatti alla persona e agli attrezzi, scegli questi e scrivi il nome identico.\n" : ""}Se la persona chiede un allenamento (o lo vuole cambiare), preparalo in "allenamento" con 3 fasi (Riscaldamento, Parte centrale, Defaticamento; oppure Sciogliere, Allungare, Rinforzare dolce se ha dolori), 3-6 esercizi per fase con dose precisa, 2-3 istruzioni e il motivo; altrimenti metti "allenamento": null.
+${Array.isArray(b.schede) ? "Esercizi con scheda illustrata nell'app: " + b.schede.slice(0, 90).map(x => String(x).slice(0, 40)).join(", ") + ". Quando sono adatti alla persona e agli attrezzi, scegli questi e scrivi il nome identico.\n" : ""}Se la persona chiede un allenamento (o lo vuole cambiare), preparalo in "allenamento" con 3 fasi (Riscaldamento, Parte centrale, Defaticamento; oppure Sciogliere, Allungare, Rinforzare dolce se ha dolori), 3-6 esercizi per fase con dose precisa, 2-3 istruzioni e il motivo; altrimenti metti "allenamento": null.
 Rispondi SOLO con JSON: {"risposta":"testo per la persona","allenamento":null}`;
       try {
         const r = await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast", { messages: [{ role: "system", content: sys }, ...msg], max_tokens: 2500 });
@@ -227,7 +227,7 @@ Rispondi SOLO con JSON: {"risposta":"testo per la persona","allenamento":null}`;
       if (b.programma) {
         const p2 = `Sei un preparatore atletico e fisioterapista esperto, attento e premuroso. ${chi}
 ${b.attrezzi ? "Attrezzi a disposizione: " + String(b.attrezzi).slice(0, 600) + ".\n" : ""}${b.dati ? "Dati recenti: " + String(b.dati).slice(0, 600) + ".\n" : ""}${b.storia ? "Allenamenti degli ultimi giorni: " + String(b.storia).slice(0, 400) + ".\n" : ""}Oggi come si sente: "${testo || "bene"}"
-${Array.isArray(b.schede) ? "Esercizi con scheda illustrata nell'app: " + b.schede.slice(0, 80).map(x => String(x).slice(0, 40)).join(", ") + ". Quando sono adatti alla persona e agli attrezzi, scegli questi e scrivi il nome identico.\n" : ""}Prepara l'allenamento di oggi cucito su di lui/lei, adatto al suo obiettivo, al suo sport, alla sua età e ai suoi dati, con progressione rispetto ai giorni precedenti. Se è minorenne niente diete né carichi massimali: tecnica, prevenzione infortuni, forza a corpo libero o carichi leggeri. Se segnala fastidi, inserisci prima esercizi per sciogliere e proteggere quella zona. 3 fasi: Riscaldamento, Parte centrale, Defaticamento; 3-6 esercizi per fase, ognuno con dose precisa (serie x ripetizioni o tempo), 2-3 istruzioni semplici e il motivo in una frase. Dai del tu, tono incoraggiante, niente avvisi medici.
+${Array.isArray(b.schede) ? "Esercizi con scheda illustrata nell'app: " + b.schede.slice(0, 90).map(x => String(x).slice(0, 40)).join(", ") + ". Quando sono adatti alla persona e agli attrezzi, scegli questi e scrivi il nome identico.\n" : ""}Prepara l'allenamento di oggi cucito su di lui/lei, adatto al suo obiettivo, al suo sport, alla sua età e ai suoi dati, con progressione rispetto ai giorni precedenti. Se è minorenne niente diete né carichi massimali: tecnica, prevenzione infortuni, forza a corpo libero o carichi leggeri. Se segnala fastidi, inserisci prima esercizi per sciogliere e proteggere quella zona. 3 fasi: Riscaldamento, Parte centrale, Defaticamento; 3-6 esercizi per fase, ognuno con dose precisa (serie x ripetizioni o tempo), 2-3 istruzioni semplici e il motivo in una frase. Dai del tu, tono incoraggiante, niente avvisi medici.
 Rispondi solo con questo JSON: {"titolo":"","nota":"una frase","fasi":[{"nome":"Riscaldamento","esercizi":[{"n":"","dose":"","come":["",""],"perche":""}]},{"nome":"Parte centrale","esercizi":[]},{"nome":"Defaticamento","esercizi":[]}]}`;
         try { return json(await chiediAI(env, p2, null, 2500)) } catch (e) { return json({ errore: "AI: " + e.message }, 502) }
       }
