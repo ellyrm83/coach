@@ -83,6 +83,19 @@ async function chiediAI(env, prompt, dataUrl, maxTok = 900) {
   throw new Error(errori.join(" | ") || "nessuna risposta");
 }
 
+/* il pulsante "Testa Webhook" di HC Webhook manda dati finti: quelli già salvati si tolgono, riconoscendoli dai valori esatti */
+const FINTI = { sonno: 7.5, hrv: 45.1, fc: 58, peso: 75.5, grassoCorporeo: 18.5, massaMagra: 61.5, altezza: 178, metabolismo: 1755.2, spo2: 97.8, respiro: 15, temperatura: 36.6, vo2max: 48, massaOssea: 3.2, fcMedia: 90.8, fcMin: 58, fcMax: 155 };
+const FINTI_SOMME = { passi: [1240, 3180, 2450, 1562, 8432], kcal: [95, 217, 312], km: [2.1, 3.32, 5.42], acqua: [350, 500, 400], kcalCibo: [350, 620], proteine: [25, 40], carbo: [45, 55], grassi: [10, 22] };
+const eTest = d => { const v = Object.values((d._hc || {}).passi || {}); return FINTI_SOMME.passi.every(x => v.includes(x)) };
+const togliFinti = (d, primo) => { const t = {}; const via = (k, v) => { if (d[k] === v || (k === "metabolismo" && Math.abs(d[k] - v) < 0.2)) { t[k] = v; delete d[k] } };
+  if (!primo) { via("fc", 57); via("peso", 75.4) }
+  else { Object.entries(FINTI).forEach(([k, v]) => via(k, v)); if (d.pas === 120 && d.pad === 80) { via("pas", 120); via("pad", 80) }
+    for (const [k, l] of Object.entries(FINTI_SOMME)) { const m = (d._hc || {})[k]; if (!m) continue; const prima = d[k];
+      for (const x of l) { const id = Object.keys(m).find(i => i.includes("|") && Math.abs(m[i] - x) < 1e-6); if (id) delete m[id] }
+      const r = Object.values(m); t[k] = prima; if (r.length) { const s = r.reduce((a, c) => a + c, 0); d[k] = k === "passi" ? Math.round(s) : r1(s) } else { delete d[k]; delete d._hc[k] } }
+    if (d.allenamenti) { d.allenamenti = d.allenamenti.filter(a => !((a.nome === "running" && a.min === 60) || (a.nome === "walking" && a.min === 40))); t.allenamenti = true; if (!d.allenamenti.length) delete d.allenamenti } }
+  d._tolti = t; return d };
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -137,6 +150,7 @@ export default {
     // Android (app "HC Webhook", da Health Connect: Samsung Health, Withings, orologi…) → qui: POST /hc
     if (url.pathname === "/hc" && req.method === "POST") {
       let b; try { b = await req.json(); } catch (e) { return json({ errore: "dati non validi" }, 400); }
+      if (b.test === true) return json({ ok: true, prova: true });
       const giorni = {}, gg = k => (giorni[k] = giorni[k] || { set: {}, somme: {}, allenamenti: [], fc: [] });
       const rid = r => (r.metadata && r.metadata.id) || r.id || (r.start_time || r.time || "") + "|" + (r.end_time || "");
       const somma = (k, campo, r, v) => { if (v == null) return; (gg(k).somme[campo] = gg(k).somme[campo] || {})[rid(r)] = v };
@@ -151,6 +165,9 @@ export default {
       const ultimo = (n, campo, f) => lista(n).slice().sort((a, c) => String(a.time).localeCompare(String(c.time))).forEach(r => { const v = f(r); if (v != null) gg(giornoRoma(r.time)).set[campo] = r1(v) });
       ultimo("resting_heart_rate", "fc", r => num(r.bpm)); ultimo("weight", "peso", r => num(r.kilograms)); ultimo("body_fat", "grassoCorporeo", r => num(r.percentage));
       ultimo("lean_body_mass", "massaMagra", r => num(r.kilograms)); ultimo("bone_mass", "massaOssea", r => num(r.kilograms));
+      lista("body_water_mass").forEach(r => { const kg = num(r.kilograms), t = Date.parse(r.time); if (kg == null) return;
+        const w = lista("weight").filter(x => num(x.kilograms) > 0).sort((a, c) => Math.abs(Date.parse(a.time) - t) - Math.abs(Date.parse(c.time) - t))[0], g = gg(giornoRoma(r.time));
+        g.set.acquaKg = r1(kg); if (w && Math.abs(Date.parse(w.time) - t) < 36e5) g.set.acquaCorporea = r1(kg / num(w.kilograms) * 100) });
       ultimo("height", "altezza", r => num(r.meters) != null ? num(r.meters) * 100 : null); ultimo("basal_metabolic_rate", "metabolismo", r => num(r.watts) != null ? num(r.watts) * 20.65 : null);
       ultimo("oxygen_saturation", "spo2", r => num(r.percentage)); ultimo("heart_rate_variability", "hrv", r => num(r.rmssd_millis)); ultimo("vo2_max", "vo2max", r => num(r.ml_per_kg_per_min));
       ultimo("respiratory_rate", "respiro", r => num(r.rate)); ultimo("body_temperature", "temperatura", r => num(r.celsius));
@@ -191,7 +208,7 @@ Profilo: ${String(b.profilo || "").slice(0, 1500)}
 ${b.attrezzi ? "Attrezzi a casa: " + String(b.attrezzi).slice(0, 700) : ""}
 ${b.dati ? "Dati recenti: " + String(b.dati).slice(0, 600) : ""}
 ${b.allenamento ? "Allenamento di oggi già proposto: " + String(b.allenamento).slice(0, 600) : ""}
-Se la persona chiede un allenamento (o lo vuole cambiare), preparalo in "allenamento" con 3 fasi (Riscaldamento, Parte centrale, Defaticamento; oppure Sciogliere, Allungare, Rinforzare dolce se ha dolori), 3-6 esercizi per fase con dose precisa, 2-3 istruzioni e il motivo; altrimenti metti "allenamento": null.
+${Array.isArray(b.schede) ? "Esercizi con scheda illustrata nell'app: " + b.schede.slice(0, 80).map(x => String(x).slice(0, 40)).join(", ") + ". Quando sono adatti alla persona e agli attrezzi, scegli questi e scrivi il nome identico.\n" : ""}Se la persona chiede un allenamento (o lo vuole cambiare), preparalo in "allenamento" con 3 fasi (Riscaldamento, Parte centrale, Defaticamento; oppure Sciogliere, Allungare, Rinforzare dolce se ha dolori), 3-6 esercizi per fase con dose precisa, 2-3 istruzioni e il motivo; altrimenti metti "allenamento": null.
 Rispondi SOLO con JSON: {"risposta":"testo per la persona","allenamento":null}`;
       try {
         const r = await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast", { messages: [{ role: "system", content: sys }, ...msg], max_tokens: 2500 });
@@ -210,7 +227,7 @@ Rispondi SOLO con JSON: {"risposta":"testo per la persona","allenamento":null}`;
       if (b.programma) {
         const p2 = `Sei un preparatore atletico e fisioterapista esperto, attento e premuroso. ${chi}
 ${b.attrezzi ? "Attrezzi a disposizione: " + String(b.attrezzi).slice(0, 600) + ".\n" : ""}${b.dati ? "Dati recenti: " + String(b.dati).slice(0, 600) + ".\n" : ""}${b.storia ? "Allenamenti degli ultimi giorni: " + String(b.storia).slice(0, 400) + ".\n" : ""}Oggi come si sente: "${testo || "bene"}"
-Prepara l'allenamento di oggi cucito su di lui/lei, adatto al suo obiettivo, al suo sport, alla sua età e ai suoi dati, con progressione rispetto ai giorni precedenti. Se è minorenne niente diete né carichi massimali: tecnica, prevenzione infortuni, forza a corpo libero o carichi leggeri. Se segnala fastidi, inserisci prima esercizi per sciogliere e proteggere quella zona. 3 fasi: Riscaldamento, Parte centrale, Defaticamento; 3-6 esercizi per fase, ognuno con dose precisa (serie x ripetizioni o tempo), 2-3 istruzioni semplici e il motivo in una frase. Dai del tu, tono incoraggiante, niente avvisi medici.
+${Array.isArray(b.schede) ? "Esercizi con scheda illustrata nell'app: " + b.schede.slice(0, 80).map(x => String(x).slice(0, 40)).join(", ") + ". Quando sono adatti alla persona e agli attrezzi, scegli questi e scrivi il nome identico.\n" : ""}Prepara l'allenamento di oggi cucito su di lui/lei, adatto al suo obiettivo, al suo sport, alla sua età e ai suoi dati, con progressione rispetto ai giorni precedenti. Se è minorenne niente diete né carichi massimali: tecnica, prevenzione infortuni, forza a corpo libero o carichi leggeri. Se segnala fastidi, inserisci prima esercizi per sciogliere e proteggere quella zona. 3 fasi: Riscaldamento, Parte centrale, Defaticamento; 3-6 esercizi per fase, ognuno con dose precisa (serie x ripetizioni o tempo), 2-3 istruzioni semplici e il motivo in una frase. Dai del tu, tono incoraggiante, niente avvisi medici.
 Rispondi solo con questo JSON: {"titolo":"","nota":"una frase","fasi":[{"nome":"Riscaldamento","esercizi":[{"n":"","dose":"","come":["",""],"perche":""}]},{"nome":"Parte centrale","esercizi":[]},{"nome":"Defaticamento","esercizi":[]}]}`;
         try { return json(await chiediAI(env, p2, null, 2500)) } catch (e) { return json({ errore: "AI: " + e.message }, 502) }
       }
@@ -314,11 +331,14 @@ Rispondi SOLO con questo JSON, in italiano semplice:
     }
     // app → qui: GET /salute?giorni=30
     if (url.pathname === "/salute" && req.method === "GET") {
-      const g = Math.min(800, parseInt(url.searchParams.get("giorni") || "30", 10) || 30), out = [];
+      const g = Math.min(800, parseInt(url.searchParams.get("giorni") || "30", 10) || 30), out = []; let dopoTest = false;
       const base = new Date(oggiRoma() + "T12:00:00Z");
       for (let i = 0; i < g; i++) {
         const d = new Date(base - i * 864e5).toISOString().slice(0, 10), v = await env.DATI.get(K("salute:" + d));
-        if (v) out.push({ data: d, ...JSON.parse(v) });
+        if (!v) { dopoTest = false; continue }
+        const o = JSON.parse(v), test = eTest(o);
+        if (test || (dopoTest && !o._tolti)) { togliFinti(o, test); await env.DATI.put(K("salute:" + d), JSON.stringify(o)) }
+        dopoTest = test; out.push({ data: d, ...o });
       }
       return json(out);
     }
