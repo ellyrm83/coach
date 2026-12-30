@@ -476,7 +476,7 @@ $("hdrDate").textContent=fmt(oggi());
 
 function render(v,...a){
  const st=stato();
- $("hdrPhase").textContent=st&&!fam()?("Fase "+st.f+" · settimana "+st.w):"";$("hdrPhase").hidden=fam();
+ $("hdrPhase").textContent=st&&!fam()?("Fase "+st.f+" · settimana "+st.w):"";$("hdrPhase").style.display=fam()||!$("hdrPhase").textContent?"none":"";
  (VIEWS[v]||VIEWS.home)(st,...a);
 }
 
@@ -598,10 +598,10 @@ VIEWS.homeFam=st=>{head("Il mio coach");const P=D.profilo||{},nome=(D.io&&D.io.n
  const sett=D.logs.filter(l=>l.tipo==="programma"&&l.data>=giornoPrima(t,6)).length;
  app.innerHTML=`<div class="today"><h2>Ciao ${esc(nome)}</h2>
  ${!P.obiettivo?`<p class="muted">Per cucirti addosso il programma mi servono i tuoi dati: altezza, misure, obiettivo, sport e salute.</p><div class="row" style="margin-top:10px"><button class="co" data-go="profilo">Completa il profilo</button></div>`
- :`<p class="muted">${fatto?"Allenamento di oggi fatto, bravo!":"Obiettivo: "+esc(P.obiettivo)+(P.sport?" · "+esc(P.sport):"")}</p><div class="row" style="margin-top:10px"><button class="co" data-go="checkin">${fatto?"Rifallo o fanne un altro":"Allenamento di oggi"}</button></div>`}</div>
+ :`<p class="muted">${fatto?"Allenamento di oggi fatto, bravo!":"Obiettivo: "+esc(P.obiettivo)+(P.sport?" · "+esc(P.sport):"")}</p><div class="row" style="margin-top:10px"><button class="co" data-go="checkin">${fatto?"Rifallo o fanne un altro":"Allenamento di oggi"}</button><button class="sec" data-go="chat">Parla col coach</button></div>`}</div>
  <div class="card"><b>Questa settimana</b><div class="muted">${sett} allenamenti${P.giorni?" su "+P.giorni:""}</div><div class="bar" style="margin-top:8px"><i style="width:${Math.min(100,P.giorni?sett/P.giorni*100:sett*25)}%"></i></div></div>
  ${parametri()}
- <div class="tiles">${[["checkin","run","Allenamento","Su misura per te"],["profilo","book","Il mio profilo","Misure, obiettivo, salute"],["grafici","heart","Grafici","Peso, calorie, attività"],["manuale","dumb","Manuale","Schede illustrate"],["impost","gear","Impostazioni","Collegamenti, backup"]].map(([g,i,b,sp])=>`<button class="tile" data-go="${g}"><b>${b}</b><span class="muted">${sp}</span></button>`).join("")}</div>`};
+ <div class="tiles">${[["chat","chat","Parla col coach","Dimmi cosa vuoi fare"],["checkin","run","Allenamento","Su misura per te"],["profilo","book","Il mio profilo","Misure, obiettivo, salute"],["grafici","heart","Grafici","Peso, calorie, attività"],["manuale","dumb","Manuale","Schede illustrate"],["impost","gear","Impostazioni","Collegamenti, backup"]].map(([g,i,b,sp])=>`<button class="tile" data-go="${g}"><b>${b}</b><span class="muted">${sp}</span></button>`).join("")}</div>`};
 const progLocale=(c)=>{const base=c&&c.sento&&Object.keys(CURA).some(k=>k!=="stanca"&&CURA[k].re.test(c.sento.toLowerCase()))?curaLocale(c.sento):null,min=(D.profilo&&D.profilo.minuti)||45;
  const R=[E("Camminata o cyclette","5 minuti",["Ritmo comodo, poi un po' più svelto."],"Scalda muscoli e articolazioni."),E("Mobilità articolare","1 giro",["Cerchi con collo, spalle, anche, ginocchia e caviglie, 8 per lato."],"Prepara le articolazioni.")];
  const C=[E("Squat","3 x 12",["Piedi alla larghezza delle spalle, scendi col sedere indietro.","Ginocchia in linea con le punte."],"Gambe e glutei."),E("Rematore con elastico","3 x 12",["Elastico alla porta, tira i gomiti indietro stringendo le scapole."],"Schiena e postura."),E("Affondi alternati","3 x 8 per gamba",["Passo lungo, ginocchio dietro verso terra, busto dritto."],"Forza ed equilibrio."),E("Flessioni (anche sulle ginocchia)","3 x 8-12",["Corpo in linea, petto verso terra, risali spingendo."],"Petto, spalle e braccia."),E("Plank","3 x 30 secondi",["Gomiti sotto le spalle, pancia dentro, respira."],"Addome e schiena."),E("Ponte glutei","3 x 15",["Spingi coi talloni e solleva il bacino."],"Glutei e catena posteriore.")];
@@ -654,6 +654,34 @@ VIEWS.famiglia=(st,chi)=>{head("Famiglia");if(fam())return vai("home");
  $("bFamAdd").onclick=async()=>{const n=$("famNome").value.trim();if(!n)return;try{await fetch(base+"/utenti",{method:"POST",headers:H,body:JSON.stringify({nome:n})});$("famNome").value="";lista()}catch(e){}};
  lista()};
 
+
+/* ---------- CHAT CON IL COACH (intelligenza artificiale) ---------- */
+let chatInCorso=false;
+const datiRecenti=()=>D.diario.slice(-5).map(d=>[d.data,d.peso!=null?"peso "+d.peso:"",d.passi!=null?d.passi+" passi":"",d.sonno!=null?d.sonno+" h sonno":"",d.fc!=null?"FC riposo "+d.fc:"",d.kcalCibo!=null?Math.round(d.kcalCibo)+" kcal mangiate":""].filter(Boolean).join(" ")).join("; ");
+const profiloChat=()=>{if(fam())return testoProfilo();const P=D.profilo||{};return"Elisa, 43 anni, check-in agent in aeroporto con turni anche notturni; obiettivo dimagrire e tonificare; diastasi addominale 2,5 cm (niente crunch, espira sullo sforzo), ernia iatale con reflusso, pericardite in passato (intensità moderata), cervicale e trapezio spesso tesi"+(infAttivo()?", in ripresa da una distorsione alla "+D.infortunio.zona:"")+(P.note?"; "+P.note:"")+"; "+testoProfilo()};
+VIEWS.chat=()=>{head("Parla col coach");const t=oggi();D.chat=D.chat||[];
+ const ultimi=D.chat.filter(m=>m.data>=giornoPrima(t,2));
+ const bolla=m=>`<div style="display:flex;justify-content:${m.ruolo==="io"?"flex-end":"flex-start"};margin:6px 0"><div style="max-width:85%;padding:10px 14px;border-radius:18px;${m.ruolo==="io"?"background:var(--teal);color:#fff;border-bottom-right-radius:6px":"background:#fff;border:1px solid var(--line);border-bottom-left-radius:6px"};white-space:pre-wrap">${esc(m.testo)}${m.allen?`<button class="co" data-apri="1" style="width:100%;margin-top:8px">Apri l'allenamento</button>`:""}</div></div>`;
+ app.innerHTML=`<div class="card" id="chatBox" style="min-height:200px">${ultimi.length?ultimi.map(bolla).join(""):`<p class="muted">Scrivi o detta col microfono della tastiera cosa vuoi fare oggi e come ti senti. Per esempio: <i>"oggi voglio allenare la schiena, ho 40 minuti"</i>, <i>"ho le gambe pesanti dopo il turno"</i>, <i>"domani ho la partita, cosa faccio oggi?"</i></p>`}
+ ${chatInCorso?`<p class="muted">Il coach sta scrivendo…</p>`:""}</div>
+ <div class="card" style="position:sticky;bottom:8px"><textarea id="taChat" rows="2" style="width:100%" placeholder="Scrivi al coach…"></textarea><div class="row" style="margin-top:8px"><button class="co" id="bChat">Invia</button>${ultimi.length?`<button class="ghost" id="bChatNuova" style="flex:0 0 auto">Nuova chat</button>`:""}</div></div>`;
+ setTimeout(()=>{const b=$("chatBox");if(b)b.lastElementChild&&b.lastElementChild.scrollIntoView({block:"end"})},0);
+ app.querySelectorAll("[data-apri]").forEach(b=>b.onclick=()=>vai(fam()?"seduta":"allenChat"));
+ const nb=$("bChatNuova");if(nb)nb.onclick=()=>{D.chat=D.chat.filter(m=>m.data<giornoPrima(t,2));save();VIEWS.chat()};
+ $("bChat").onclick=async()=>{const x=$("taChat").value.trim();if(!x||chatInCorso)return;D.chat.push({data:t,ruolo:"io",testo:x});save();chatInCorso=true;VIEWS.chat();
+  let risp="Non riesco a collegarmi al coach adesso: riprova tra poco.",allen=null;
+  try{const base=(CFG.url||location.origin).replace(/\/$/,""),H={"Content-Type":"application/json"};if(CFG.chiave)H["X-Chiave"]=CFG.chiave;
+   const prog=D.progOggi&&D.progOggi.r?D.progOggi.r.titolo+": "+D.progOggi.r.fasi.map(f=>f.nome+" ("+f.esercizi.map(e=>e.n).join(", ")+")").join("; "):"";
+   const r=await fetch(base+"/chat",{method:"POST",headers:H,body:JSON.stringify({messaggi:D.chat.filter(m=>m.data>=giornoPrima(t,2)).map(m=>({ruolo:m.ruolo,testo:m.testo})),nome:(D.io&&D.io.nome)||"",profilo:profiloChat(),attrezzi:fam()?(D.attrezzi||ATTREZZI_BASE):attrezziAttuali(),dati:datiRecenti(),allenamento:prog})});
+   if(r.ok){const j=await r.json();if(j.risposta){risp=j.risposta;allen=j.allenamento}}}catch(e){}
+  chatInCorso=false;D.chat.push({data:t,ruolo:"coach",testo:risp,allen:!!allen});
+  if(allen){const c=D.checkin[t]||{energia:3};D.progOggi={k:t+"|"+(c.sento||"")+"|"+(c.energia||3),r:allen};D.allenChat=allen}
+  if(D.chat.length>200)D.chat=D.chat.slice(-200);save();parla(risp);if(location.hash==="#chat")VIEWS.chat()}};
+VIEWS.allenChat=()=>{head("Allenamento dal coach");const a=D.allenChat;if(!a)return vai("chat");
+ app.innerHTML=boxCura(a,false).replace("Su misura per te oggi","Dalla chat con il coach").replace("Se poi te la senti, sotto c'è il resto dell'allenamento già adattato.","")+`<button class="sec" data-go="chat" style="width:100%">Torna alla chat</button>`;
+ const bc=$("bCura");if(bc)bc.onclick=()=>{D.logs.push({data:oggi(),tipo:"cura",titolo:a.titolo});save();bc.textContent="Fatto ✓";bc.disabled=true};
+ app.querySelectorAll(".curaEs").forEach(el=>el.onclick=()=>el.classList.toggle("fatto"))};
+
 /* ---------- HOME ---------- */
 const hookInf=()=>{const b=$("bGuarita");if(b)b.onclick=()=>{D.infortunio=null;save();vai("home")}};
 VIEWS.home=st=>{if(fam())return VIEWS.homeFam(st);setTimeout(()=>{if(infAttivo()&&!$("bGuarita")){app.insertAdjacentHTML("afterbegin",bannerInf());hookInf()}},0);
@@ -686,7 +714,7 @@ VIEWS.home=st=>{if(fam())return VIEWS.homeFam(st);setTimeout(()=>{if(infAttivo()
   <div class="bar" style="margin-top:8px"><i style="width:${Math.min(100,st.minCardio/1.5)}%"></i></div>
   <button class="ghost" id="bLeggi" style="padding-left:0">Aggiorna da Apple Salute ›</button></div>
  <div class="tiles">
-  ${[["checkin","run","Allenamento","Il giorno di oggi, guidato"],["collo","neck","Collo e trapezio","Ogni giorno, 10 minuti"],["cardio","heart","Cardio da zero","Timer e intervalli"],["linfatico","leg","Gambe leggere","Automassaggio guidato"],["tecnica","cam","Controllo tecnica","Con la fotocamera"],["diario","book","Diario","Peso, misure, sintomi"],["manuale","dumb","Manuale","49 schede illustrate"],["importa","plus","Importa","Da reel e video"],["gambe","drop","Gambe leggere","Circolazione e drenaggio"],["esercizi","list","Il mio programma","Le schede di oggi"],["coach","chat","Parla col coach","Apre Claude"],["profilo","book","Il mio profilo","Misure e obiettivi"],["famiglia","heart","Famiglia","Adriano, Fabio…"],["impost","gear","Impostazioni","Voce, backup"]].map(([g,i,b,sp],k)=>`<button class="tile${g==="coach"?" hi":""}" data-go="${g}"><span class="ic">${IC[i]}</span><div><b>${b}</b><br><span>${sp}</span></div></button>`).join("")}
+  ${[["checkin","run","Allenamento","Il giorno di oggi, guidato"],["collo","neck","Collo e trapezio","Ogni giorno, 10 minuti"],["cardio","heart","Cardio da zero","Timer e intervalli"],["linfatico","leg","Gambe leggere","Automassaggio guidato"],["tecnica","cam","Controllo tecnica","Con la fotocamera"],["diario","book","Diario","Peso, misure, sintomi"],["manuale","dumb","Manuale","49 schede illustrate"],["importa","plus","Importa","Da reel e video"],["gambe","drop","Gambe leggere","Circolazione e drenaggio"],["esercizi","list","Il mio programma","Le schede di oggi"],["chat","chat","Parla col coach","Chat nell'app"],["coach","chat","Coach in Claude","Apre Claude"],["profilo","book","Il mio profilo","Misure e obiettivi"],["famiglia","heart","Famiglia","Adriano, Fabio…"],["impost","gear","Impostazioni","Voce, backup"]].map(([g,i,b,sp],k)=>`<button class="tile${g==="coach"?" hi":""}" data-go="${g}"><span class="ic">${IC[i]}</span><div><b>${b}</b><br><span>${sp}</span></div></button>`).join("")}
  </div>`;
  const aggiornaHAE=()=>{location.href="shortcuts://run-shortcut?name="+encodeURIComponent("Aggiorna Coach")};
  $("bLeggi").onclick=aggiornaHAE;const bh=$("bHAE");if(bh)bh.onclick=aggiornaHAE;

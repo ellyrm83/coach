@@ -50,7 +50,7 @@ const paginaEntra = errore => new Response(`<!doctype html><html lang="it"><head
 <style>body{font-family:-apple-system,system-ui,sans-serif;background:#7a5ca8;color:#fff;margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center}form{background:#fff;color:#14201f;border-radius:24px;padding:28px 22px;width:86%;max-width:340px;box-shadow:0 20px 50px rgba(0,0,0,.25)}h1{margin:0 0 6px;font-size:26px}p{margin:0 0 16px;color:#5b6866}input{width:100%;box-sizing:border-box;font-size:18px;padding:14px;border:2px solid #dbe6e4;border-radius:14px;margin-bottom:12px}button{width:100%;font-size:18px;font-weight:700;padding:14px;border:0;border-radius:14px;background:#3f7bbf;color:#fff}.e{color:#c0392b;font-weight:700}</style></head>
 <body><form method="post" action="/entra" id="f"><h1>Il mio coach</h1><p>App privata di famiglia.</p>${errore ? '<p class="e">Parola non giusta, riprova.</p>' : ""}<input type="password" name="p" id="p" placeholder="Parola d'accesso" autocomplete="current-password" required><button>Entra</button></form>
 <script>document.getElementById("f").onsubmit=function(){try{var s=JSON.parse(localStorage.getItem("coach.servizio")||"{}");s.url=location.origin;s.chiave=document.getElementById("p").value;localStorage.setItem("coach.servizio",JSON.stringify(s))}catch(e){}}</script></body></html>`, { status: errore ? 401 : 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
-const API = ["/salute", "/stato", "/tutto", "/importa", "/turni", "/adatta", "/io", "/utenti", "/hc"];
+const API = ["/salute", "/stato", "/tutto", "/importa", "/turni", "/adatta", "/io", "/utenti", "/hc", "/chat"];
 /* le altre app private di Elisa che possono parlare con il Coach */
 const AMICHE = ["https://bullet-journal.e-piersantelli.workers.dev", "https://ellyrm83.github.io"];
 /* ---- importa un esercizio da un link o da fotogrammi, con l'intelligenza artificiale di Cloudflare (piano gratuito) ---- */
@@ -176,6 +176,26 @@ export default {
       prima.aggiornato = new Date().toISOString();
       await env.DATI.put(K(k), JSON.stringify(prima));
       return json({ ok: true, data, valori: prima });
+    }
+    // l'app → qui: POST /chat {messaggi:[{ruolo:"io"|"coach",testo}], profilo, attrezzi, dati, allenamento}
+    if (url.pathname === "/chat" && req.method === "POST") {
+      if (!env.AI) return json({ errore: "Intelligenza artificiale non collegata al servizio" }, 503);
+      let b; try { b = await req.json(); } catch (e) { return json({ errore: "dati non validi" }, 400); }
+      const msg = (Array.isArray(b.messaggi) ? b.messaggi : []).slice(-14).map(m => ({ role: m.ruolo === "coach" ? "assistant" : "user", content: String(m.testo || "").slice(0, 1500) })).filter(m => m.content);
+      if (!msg.length) return json({ errore: "nessun messaggio" }, 400);
+      const sys = `Sei il coach personale di ${io.nome === "Elisa" && !uid ? "Elisa" : (b.nome || io.nome)}: preparatore atletico, fisioterapista e osteopata insieme, caldo, competente e concreto. Parli italiano semplice, dai del tu, risposte brevi (massimo 6-8 frasi), una domanda alla volta se ti serve sapere qualcosa. Ti prendi cura della persona: adatti tutto a come si sente, al suo obiettivo e al suo corpo. Non dare avvisi medici allarmistici e non parlare di emergenze.
+Profilo: ${String(b.profilo || "").slice(0, 1500)}
+${b.attrezzi ? "Attrezzi a casa: " + String(b.attrezzi).slice(0, 700) : ""}
+${b.dati ? "Dati recenti: " + String(b.dati).slice(0, 600) : ""}
+${b.allenamento ? "Allenamento di oggi già proposto: " + String(b.allenamento).slice(0, 600) : ""}
+Se la persona chiede un allenamento (o lo vuole cambiare), preparalo in "allenamento" con 3 fasi (Riscaldamento, Parte centrale, Defaticamento; oppure Sciogliere, Allungare, Rinforzare dolce se ha dolori), 3-6 esercizi per fase con dose precisa, 2-3 istruzioni e il motivo; altrimenti metti "allenamento": null.
+Rispondi SOLO con JSON: {"risposta":"testo per la persona","allenamento":null}`;
+      try {
+        const r = await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast", { messages: [{ role: "system", content: sys }, ...msg], max_tokens: 2500 });
+        const testo = testoRisposta(r), j = primoJSON(testo);
+        if (j && j.risposta) return json({ risposta: String(j.risposta), allenamento: j.allenamento && Array.isArray(j.allenamento.fasi) ? j.allenamento : null });
+        return json({ risposta: String(testo || "Scusa, non ho capito: me lo ripeti?").replace(/^\{[\s\S]*$/, "Scusa, me lo ripeti con altre parole?"), allenamento: null });
+      } catch (e) { return json({ errore: "AI: " + e.message }, 502) }
     }
     // l'app → qui: POST /adatta {testo, esercizi:[{id,n,sets,reps}], catalogo:[{id,n,z}], infortunio}
     if (url.pathname === "/adatta" && req.method === "POST") {
