@@ -327,7 +327,8 @@ const turnoDa=t=>{if(!t)return"";if(t.k&&t.k!=="lavoro")return"riposo";const a=+
 const leggiTurni=async()=>{try{const r=await fetch(CFG.url.replace(/\/$/,"")+"/turni",{headers:{"X-Chiave":CFG.chiave}});if(!r.ok)return;const T=await r.json();D.turni=T;
  Object.entries(T).forEach(([k,t])=>{const tn=turnoDa(t);if(!tn)return;let d=D.diario.find(x=>x.data===k);if(!d){if(k>oggi())return;d={data:k};D.diario.push(d)}if(!d.turno||d.turnoAuto){d.turno=tn;d.turnoAuto=true}});save()}catch(e){}};
 const turnoOggiTxt=()=>{const t=(D.turni||{})[oggi()];if(!t)return"";const h=x=>{x=((+x%24)+24)%24;return String(Math.floor(x)).padStart(2,"0")+":"+String(Math.round(x%1*60)).padStart(2,"0")};return t.k!=="lavoro"?(t.l||"Riposo"):((t.l?t.l+" · ":"")+h(t.s)+"–"+h(t.e))};
-const sincronizza=async(gg)=>{if(!CFG.url||!CFG.chiave)return false;if(!gg)leggiTurni();
+const leggiIo=async()=>{try{const r=await fetch(CFG.url.replace(/\/$/,"")+"/io",{headers:{"X-Chiave":CFG.chiave}});if(!r.ok)return;const j=await r.json();const cambia=JSON.stringify(j)!==JSON.stringify(D.io);D.io=j;if(j.id&&!D.start)D.start=oggi();save();if(cambia&&(location.hash.slice(1)||"home")==="home")render("home")}catch(e){}};
+const sincronizza=async(gg)=>{if(!CFG.url||!CFG.chiave)return false;if(!gg){leggiTurni();leggiIo()}
  try{const r=await fetch(CFG.url.replace(/\/$/,"")+"/salute?giorni="+(gg||30),{headers:{"X-Chiave":CFG.chiave}});if(!r.ok)throw new Error(r.status);
   const righe=await r.json();let cambiato=false;
   const agg=righe.map(x=>x.aggiornato).filter(Boolean).sort().pop();if(agg)D.saluteAgg=agg;
@@ -404,7 +405,8 @@ const parametri=()=>{const d0=D.diario.find(x=>x.data===oggi())||{},vec=D.diario
  ${(d.allenamenti||[]).length?`<p class="muted" style="margin:6px 0 0">Allenamenti dall'Apple Watch: ${d.allenamenti.map(a=>esc(a.nome)+" "+a.min+" min"+(a.kcal!=null?", "+a.kcal+" kcal":"")+(a.fcMedia!=null?", battito medio "+Math.round(a.fcMedia):"")).join(" · ")}</p>`:""}</div>`};
 
 /* adattamento dal check-in */
-const infAttivo=()=>D.infortunio&&oggi()>=D.infortunio.dal&&oggi()<=D.infortunio.fino;
+const fam=()=>!!(D.io&&D.io.id);
+const infAttivo=()=>!fam()&&D.infortunio&&oggi()>=D.infortunio.dal&&oggi()<=D.infortunio.fino;
 const infGiorno=()=>infAttivo()?giorni(D.infortunio.dal,oggi())+1:0;
 const IN_PIEDI=["squat","affondi","polpaccio","hipthrust","lat","abduzione","flessioni","trazione"];
 const adatta=(sess,c)=>{
@@ -474,7 +476,7 @@ $("hdrDate").textContent=fmt(oggi());
 
 function render(v,...a){
  const st=stato();
- $("hdrPhase").textContent=st?("Fase "+st.f+" · settimana "+st.w):"";
+ $("hdrPhase").textContent=st&&!fam()?("Fase "+st.f+" · settimana "+st.w):"";$("hdrPhase").hidden=fam();
  (VIEWS[v]||VIEWS.home)(st,...a);
 }
 
@@ -551,9 +553,102 @@ VIEWS.grafici=(st,quale,modo)=>{if(D.pesoObiettivo===undefined)D.pesoObiettivo=6
  const bo=$("bPesoOb");if(bo)bo.onclick=()=>{const v=parseFloat(String($("pesoOb").value).replace(",","."));D.pesoObiettivo=isFinite(v)&&v>30?v:null;save();VIEWS.grafici(st,quale,modo)};
  if(!storicoPreso){storicoPreso=true;sincronizza(730).then(()=>{if(location.hash==="#grafici"||$("hdrTitle").textContent==="Grafici")VIEWS.grafici(stato(),quale,modo)})}};
 
+
+/* ---------- PROFILO (per tutti) ---------- */
+const OBIETTIVI=["Dimagrire","Tonificare","Più forza","Più massa muscolare","Prestazione nello sport","Salute e benessere","Recupero da un infortunio"];
+const CAMPI_MISURE=[["peso","Peso","kg"],["grassoCorporeo","Massa grassa","%"],["massaMagra","Massa magra","kg"],["massaMuscolare","Massa muscolare","kg"],["massaOssea","Massa ossea","kg"],["acquaCorporea","Acqua corporea","%"],["grassoViscerale","Grasso viscerale","livello"],["metabolismo","Metabolismo basale","kcal"],["vita","Circonferenza vita","cm"],["fianchi","Circonferenza fianchi","cm"]];
+const etaDa=n=>{if(!n)return null;const d=new Date(n+"T12:00:00"),o=new Date();let a=o.getFullYear()-d.getFullYear();if(o.getMonth()<d.getMonth()||(o.getMonth()===d.getMonth()&&o.getDate()<d.getDate()))a--;return a};
+const ultimaMisura=k=>{for(let i=D.diario.length-1;i>=0;i--){const v=D.diario[i][k];if(typeof v==="number")return{v,data:D.diario[i].data}}return null};
+const testoProfilo=()=>{const P=D.profilo||{},e=etaDa(P.nascita),pe=ultimaMisura("peso"),bmi=pe&&P.altezza?pe.v/Math.pow(P.altezza/100,2):null;
+ const mis=CAMPI_MISURE.map(([k,n,u])=>{const m=ultimaMisura(k);return m?n.toLowerCase()+" "+m.v+" "+u:""}).filter(Boolean).join(", ");
+ return[(D.io&&D.io.nome)||P.nome||"",P.sesso||"",e!=null?e+" anni":"",P.altezza?"altezza "+P.altezza+" cm":"",bmi?"BMI "+bmi.toFixed(1):"",mis,P.obiettivo?"obiettivo: "+P.obiettivo:"",P.sport?"sport: "+P.sport+(P.volte?" ("+P.volte+" volte a settimana)":""):"",P.livello?"livello: "+P.livello:"",P.giorni?"si allena "+P.giorni+" giorni a settimana, "+(P.minuti||45)+" minuti":"",P.salute?"salute e infortuni: "+P.salute:"",P.farmaci?"farmaci/allergie: "+P.farmaci:"",P.note?"note: "+P.note:""].filter(Boolean).join("; ")};
+VIEWS.profilo=()=>{head("Il mio profilo");const P=D.profilo=D.profilo||{},t=oggi(),d0=D.diario.find(x=>x.data===t)||{};
+ const pe=ultimaMisura("peso"),bmi=pe&&P.altezza?pe.v/Math.pow(P.altezza/100,2):null;
+ app.innerHTML=`<div class="card"><h3>Chi sei</h3>
+ <label>Nome</label><input id="pNome" value="${esc(P.nome||(D.io&&D.io.nome)||"")}">
+ <label>Data di nascita</label><input id="pNasc" type="date" value="${esc(P.nascita||"")}">
+ <label>Sesso</label><select id="pSesso">${["","Donna","Uomo"].map(x=>`<option ${P.sesso===x?"selected":""}>${x}</option>`).join("")}</select>
+ <label>Altezza (cm)</label><input id="pAlt" type="number" inputmode="decimal" value="${esc(P.altezza||"")}">
+ ${bmi?`<p class="muted">Indice di massa corporea (BMI): <b>${bmi.toFixed(1)}</b>${etaDa(P.nascita)!=null&&etaDa(P.nascita)<18?" · sotto i 18 anni il BMI va letto con le curve di crescita del pediatra":""}</p>`:""}</div>
+ <div class="card"><h3>Misure di oggi</h3><p class="muted">Quelle della bilancia Withings arrivano da sole se colleghi Salute o Health Connect; qui puoi scriverle a mano. Lascia vuoto quello che non hai.</p>
+ ${CAMPI_MISURE.map(([k,n,u])=>{const m=ultimaMisura(k);return`<label>${n} (${u})${m&&m.data!==t?` <span class="muted">· ultima ${nf(m.v,1)} il ${new Date(m.data+"T12:00:00").toLocaleDateString("it-IT",{day:"numeric",month:"short"})}</span>`:""}</label><input data-mis="${k}" type="number" step="0.1" inputmode="decimal" value="${d0[k]!=null?esc(d0[k]):""}">`}).join("")}</div>
+ <div class="card"><h3>Obiettivo e sport</h3>
+ <label>Cosa vuoi raggiungere</label><select id="pOb">${["",...OBIETTIVI].map(x=>`<option ${P.obiettivo===x?"selected":""}>${x}</option>`).join("")}</select>
+ <label>Sport che fai</label><input id="pSport" value="${esc(P.sport||"")}" placeholder="Per esempio: calcio agonistico, palestra, nessuno">
+ <label>Quante volte a settimana fai sport</label><input id="pVolte" type="number" inputmode="numeric" value="${esc(P.volte||"")}">
+ <label>Livello</label><select id="pLiv">${["","Principiante","Intermedio","Avanzato"].map(x=>`<option ${P.livello===x?"selected":""}>${x}</option>`).join("")}</select>
+ <label>Giorni a settimana per il Coach</label><input id="pGiorni" type="number" inputmode="numeric" value="${esc(P.giorni||"")}">
+ <label>Minuti per allenamento</label><input id="pMin" type="number" inputmode="numeric" value="${esc(P.minuti||"")}"></div>
+ <div class="card"><h3>Salute</h3>
+ <label>Problemi di salute, infortuni, dolori ricorrenti</label><textarea id="pSal" rows="3" style="width:100%" placeholder="Per esempio: pubalgia l'anno scorso, caviglia sinistra debole">${esc(P.salute||"")}</textarea>
+ <label>Farmaci o allergie</label><textarea id="pFar" rows="2" style="width:100%">${esc(P.farmaci||"")}</textarea>
+ <label>Altro che il coach deve sapere</label><textarea id="pNote" rows="2" style="width:100%">${esc(P.note||"")}</textarea>
+ ${fam()?`<label>Attrezzi che puoi usare</label><textarea id="pAtt" rows="3" style="width:100%">${esc(D.attrezzi||ATTREZZI_BASE)}</textarea>`:""}
+ <p></p><button id="bPSv" style="width:100%">Salva il profilo</button></div>`;
+ $("bPSv").onclick=()=>{const v=id=>$(id).value.trim(),n=id=>{const x=parseFloat(v(id).replace(",","."));return isFinite(x)?x:null};
+  Object.assign(P,{nome:v("pNome"),nascita:v("pNasc"),sesso:v("pSesso"),altezza:n("pAlt"),obiettivo:v("pOb"),sport:v("pSport"),volte:n("pVolte"),livello:v("pLiv"),giorni:n("pGiorni"),minuti:n("pMin"),salute:v("pSal"),farmaci:v("pFar"),note:v("pNote")});
+  if($("pAtt"))D.attrezzi=v("pAtt");
+  let d=D.diario.find(x=>x.data===t);if(!d){d={data:t};D.diario.push(d);D.diario.sort((a,b)=>a.data<b.data?-1:1)}
+  app.querySelectorAll("[data-mis]").forEach(el=>{const x=parseFloat(String(el.value).replace(",","."));if(isFinite(x))d[el.dataset.mis]=x});
+  D.progOggi=null;save();$("bPSv").textContent="Salvato ✓";setTimeout(()=>VIEWS.profilo(),600)}};
+if(typeof GR!=="undefined"){GR.grassoCorporeo={t:"Massa grassa",u:"%",tipo:"linea",col:"#e0803a"};GR.massaMagra={t:"Massa magra",u:"kg",tipo:"linea",col:"#3f7bbf"}}
+
+/* ---------- FAMIGLIA: home e allenamento su misura per Adriano, Fabio… ---------- */
+VIEWS.homeFam=st=>{head("Il mio coach");const P=D.profilo||{},nome=(D.io&&D.io.nome)||P.nome||"",t=oggi(),fatto=D.logs.some(l=>l.data===t&&l.tipo==="programma");
+ const sett=D.logs.filter(l=>l.tipo==="programma"&&l.data>=giornoPrima(t,6)).length;
+ app.innerHTML=`<div class="today"><h2>Ciao ${esc(nome)}</h2>
+ ${!P.obiettivo?`<p class="muted">Per cucirti addosso il programma mi servono i tuoi dati: altezza, misure, obiettivo, sport e salute.</p><div class="row" style="margin-top:10px"><button class="co" data-go="profilo">Completa il profilo</button></div>`
+ :`<p class="muted">${fatto?"Allenamento di oggi fatto, bravo!":"Obiettivo: "+esc(P.obiettivo)+(P.sport?" · "+esc(P.sport):"")}</p><div class="row" style="margin-top:10px"><button class="co" data-go="checkin">${fatto?"Rifallo o fanne un altro":"Allenamento di oggi"}</button></div>`}</div>
+ <div class="card"><b>Questa settimana</b><div class="muted">${sett} allenamenti${P.giorni?" su "+P.giorni:""}</div><div class="bar" style="margin-top:8px"><i style="width:${Math.min(100,P.giorni?sett/P.giorni*100:sett*25)}%"></i></div></div>
+ ${parametri()}
+ <div class="tiles">${[["checkin","run","Allenamento","Su misura per te"],["profilo","book","Il mio profilo","Misure, obiettivo, salute"],["grafici","heart","Grafici","Peso, calorie, attività"],["manuale","dumb","Manuale","Schede illustrate"],["impost","gear","Impostazioni","Collegamenti, backup"]].map(([g,i,b,sp])=>`<button class="tile" data-go="${g}"><b>${b}</b><span class="muted">${sp}</span></button>`).join("")}</div>`};
+const progLocale=(c)=>{const base=c&&c.sento&&Object.keys(CURA).some(k=>k!=="stanca"&&CURA[k].re.test(c.sento.toLowerCase()))?curaLocale(c.sento):null,min=(D.profilo&&D.profilo.minuti)||45;
+ const R=[E("Camminata o cyclette","5 minuti",["Ritmo comodo, poi un po' più svelto."],"Scalda muscoli e articolazioni."),E("Mobilità articolare","1 giro",["Cerchi con collo, spalle, anche, ginocchia e caviglie, 8 per lato."],"Prepara le articolazioni.")];
+ const C=[E("Squat","3 x 12",["Piedi alla larghezza delle spalle, scendi col sedere indietro.","Ginocchia in linea con le punte."],"Gambe e glutei."),E("Rematore con elastico","3 x 12",["Elastico alla porta, tira i gomiti indietro stringendo le scapole."],"Schiena e postura."),E("Affondi alternati","3 x 8 per gamba",["Passo lungo, ginocchio dietro verso terra, busto dritto."],"Forza ed equilibrio."),E("Flessioni (anche sulle ginocchia)","3 x 8-12",["Corpo in linea, petto verso terra, risali spingendo."],"Petto, spalle e braccia."),E("Plank","3 x 30 secondi",["Gomiti sotto le spalle, pancia dentro, respira."],"Addome e schiena."),E("Ponte glutei","3 x 15",["Spingi coi talloni e solleva il bacino."],"Glutei e catena posteriore.")];
+ const D2=[E("Allungamento quadricipiti e posteriori","30 secondi per lato",["Senza molleggiare, respira lento."],"Recupero."),E("Respiro lento","1 minuto",["Inspira 4, espira 6."],"Fa scendere il battito.")];
+ return{titolo:"Allenamento di oggi · "+min+" minuti",nota:"Versione base: appena c'è collegamento il coach la cuce su di te.",fasi:[...(base?base.fasi.slice(0,1):[]),{nome:"Riscaldamento",esercizi:R},{nome:"Parte centrale",esercizi:C},{nome:"Defaticamento",esercizi:D2}]}};
+let progInCorso=false;
+const chiediProgramma=async(c)=>{try{const t=oggi(),ult=D.diario.slice(-7).map(d=>[d.data,d.passi!=null?d.passi+" passi":"",d.sonno!=null?d.sonno+" h sonno":"",d.fc!=null?"FC riposo "+d.fc:""].filter(Boolean).join(" ")).join("; ");
+ const storia=D.logs.filter(l=>l.data>=giornoPrima(t,10)).map(l=>l.data+" "+(l.titolo||l.tipo)).join("; ");
+ const r=await fetch(CFG.url.replace(/\/$/,"")+"/adatta",{method:"POST",headers:{"Content-Type":"application/json","X-Chiave":CFG.chiave},body:JSON.stringify({programma:true,testo:(c&&c.sento)||"",profilo:testoProfilo()+(c?"; energia oggi "+(c.energia||3)+"/5"+["cervicale","schiena","ginocchio","spalla"].filter(k=>(c[k]|0)>3).map(k=>", fastidio "+k+" "+c[k]+"/10").join(""):""),attrezzi:D.attrezzi||ATTREZZI_BASE,dati:ult,storia})});
+ if(!r.ok)return null;const j=await r.json();return j&&j.fasi?j:null}catch(e){return null}};
+VIEWS.sedutaFam=st=>{head("Allenamento di oggi");const t=oggi(),c=D.checkin[t]||{},chiave=t+"|"+(c.sento||"")+"|"+(c.energia||3);
+ const pronto=D.progOggi&&D.progOggi.k===chiave?D.progOggi.r:null,prog=pronto||progLocale(c);
+ if(!pronto&&CFG.url&&CFG.chiave&&!progInCorso){progInCorso=true;chiediProgramma(c).then(r=>{progInCorso=false;if(r){D.progOggi={k:chiave,r};save()}if(location.hash==="#seduta")VIEWS.sedutaFam(st)})}
+ app.innerHTML=boxCura(prog,progInCorso).replace("Su misura per te oggi","Cucito su di te").replace("Ho fatto la seduta di cura","Allenamento fatto").replace("Se poi te la senti, sotto c'è il resto dell'allenamento già adattato.","")+`<div class="card"><b>Vuoi cambiare qualcosa?</b><textarea id="taCambia" rows="2" style="width:100%;margin-top:6px" placeholder="Per esempio: più addome, niente salti, ho solo 20 minuti, mi fa male il ginocchio"></textarea><button class="co" id="bCambia" style="width:100%;margin-top:8px">Rifallo così</button></div><button class="sec" id="bRig" style="width:100%">Rifammelo diverso</button>`;
+ const bc=$("bCura");if(bc)bc.onclick=()=>{D.logs.push({data:t,tipo:"programma",titolo:prog.titolo});save();bc.textContent="Fatto ✓";bc.disabled=true};
+ app.querySelectorAll(".curaEs").forEach(el=>el.onclick=()=>el.classList.toggle("fatto"));
+ $("bRig").onclick=()=>{D.progOggi=null;save();VIEWS.sedutaFam(st)};
+ $("bCambia").onclick=()=>{const x=$("taCambia").value.trim();if(!x)return;const cc=D.checkin[t]=D.checkin[t]||{energia:3};cc.sento=((cc.sento||"")+". "+x).replace(/^\. /,"");D.progOggi=null;save();scrollTo(0,0);VIEWS.sedutaFam(st)}};
+
+/* ---------- FAMIGLIA: la vista di Elisa ---------- */
+VIEWS.famiglia=(st,chi)=>{head("Famiglia");if(fam())return vai("home");
+ const base=CFG.url.replace(/\/$/,"");
+ app.innerHTML=`<div class="card"><p class="muted">Ognuno usa il Coach dal suo telefono con la sua parola d'accesso e vede solo i suoi dati. Tu puoi vedere anche i loro.</p><div id="famLista" class="muted">Carico…</div>
+ <label style="margin-top:12px">Aggiungi una persona</label><div class="row"><input id="famNome" placeholder="Nome, per esempio Adriano"><button id="bFamAdd" style="flex:0 0 auto">Aggiungi</button></div></div><div id="famDett"></div>`;
+ const H={"X-Chiave":CFG.chiave,"Content-Type":"application/json"};
+ const lista=async()=>{try{const r=await fetch(base+"/utenti",{headers:H});const u=await r.json();
+  $("famLista").innerHTML=u.length?u.map(x=>`<div class="ex"><b>${esc(x.nome)}</b> <span class="muted">· parola d'accesso: <b>${esc(x.parola)}</b></span><div class="row" style="margin-top:6px"><button class="sec" data-fam="${esc(x.id)}">Vedi i suoi dati</button><button class="ghost" data-istr="${esc(x.id)}">Come si collega</button></div></div>`).join(""):"Ancora nessuno.";
+  $("famLista").querySelectorAll("[data-fam]").forEach(b=>b.onclick=()=>dettaglio(u.find(x=>x.id===b.dataset.fam)));
+  $("famLista").querySelectorAll("[data-istr]").forEach(b=>b.onclick=()=>istruzioni(u.find(x=>x.id===b.dataset.istr)))}catch(e){$("famLista").textContent="Non riesco a collegarmi al servizio."}};
+ const istruzioni=u=>{$("famDett").innerHTML=`<div class="card"><h3>${esc(u.nome)}: come si collega</h3><ol class="cl">
+  <li>Sul suo telefono apre Chrome su <b>${esc(base)}</b> e scrive la parola <b>${esc(u.parola)}</b>.</li>
+  <li>Dal menu ⋮ di Chrome sceglie <b>Aggiungi a schermata Home</b>.</li>
+  <li>Per i dati automatici: installa <b>HC Webhook</b> da Play Store e gli dà il permesso di leggere Health Connect. Samsung Health, Withings e l'app dell'orologio devono avere attiva la condivisione con Health Connect.</li>
+  <li>In HC Webhook aggiunge l'indirizzo <b>${esc(base)}/hc</b> con l'intestazione <b>X-Chiave</b> = <b>${esc(u.parola)}</b>, sceglie tutti i tipi di dati e la sincronizzazione automatica.</li>
+  <li>Nel Coach compila <b>Il mio profilo</b>: da lì parte il programma su misura.</li></ol></div>`};
+ const dettaglio=async u=>{$("famDett").innerHTML=`<div class="card"><h3>${esc(u.nome)}</h3><p class="muted">Carico…</p></div>`;
+  try{const [sa,stt]=await Promise.all([fetch(base+"/salute?giorni=14&u="+encodeURIComponent(u.id),{headers:H}).then(r=>r.json()),fetch(base+"/stato?u="+encodeURIComponent(u.id),{headers:H}).then(r=>r.json())]);
+   const P=stt.profilo||{},logs=(stt.logs||[]).slice(-10).reverse(),ult=k=>{for(const d of sa){if(typeof d[k]==="number")return d[k]+" ("+d.data.slice(8,10)+"/"+d.data.slice(5,7)+")"}const dd=(stt.diario||[]).slice().reverse().find(d=>typeof d[k]==="number");return dd?dd[k]+" ("+dd.data.slice(8,10)+"/"+dd.data.slice(5,7)+")":"—"};
+   $("famDett").innerHTML=`<div class="card"><h3>${esc(u.nome)}</h3><p class="muted">${esc([P.obiettivo,P.sport,P.altezza?P.altezza+" cm":""].filter(Boolean).join(" · ")||"Profilo non ancora compilato")}</p>
+   <ul class="cl"><li>Peso: ${esc(ult("peso"))}</li><li>Massa grassa: ${esc(ult("grassoCorporeo"))}</li><li>Passi: ${esc(ult("passi"))}</li><li>Sonno: ${esc(ult("sonno"))}</li><li>Battito a riposo: ${esc(ult("fc"))}</li></ul>
+   ${P.salute?`<p><b>Salute:</b> ${esc(P.salute)}</p>`:""}<b>Ultimi allenamenti</b><ul class="cl">${logs.map(l=>`<li>${esc(l.data)} · ${esc(l.titolo||l.tipo)}</li>`).join("")||"<li class='muted'>Nessuno</li>"}</ul></div>`}catch(e){$("famDett").innerHTML=`<div class="card"><p class="muted">Non riesco a leggere i suoi dati.</p></div>`}};
+ $("bFamAdd").onclick=async()=>{const n=$("famNome").value.trim();if(!n)return;try{await fetch(base+"/utenti",{method:"POST",headers:H,body:JSON.stringify({nome:n})});$("famNome").value="";lista()}catch(e){}};
+ lista()};
+
 /* ---------- HOME ---------- */
 const hookInf=()=>{const b=$("bGuarita");if(b)b.onclick=()=>{D.infortunio=null;save();vai("home")}};
-VIEWS.home=st=>{setTimeout(()=>{if(infAttivo()&&!$("bGuarita")){app.insertAdjacentHTML("afterbegin",bannerInf());hookInf()}},0);
+VIEWS.home=st=>{if(fam())return VIEWS.homeFam(st);setTimeout(()=>{if(infAttivo()&&!$("bGuarita")){app.insertAdjacentHTML("afterbegin",bannerInf());hookInf()}},0);
  head("Il mio coach");
  if(!st){app.innerHTML=`<div class="card"><h2>Quando cominci?</h2><p class="muted">Il programma dura 12 settimane in 3 fasi. Scegli il primo giorno: da lì l'app conta le settimane.</p>
  <div class="alert warn">Prima di iniziare: referto della cervicale al fisioterapista, gonfiore alle gambe al medico, diastasi misurata da una fisioterapista del pavimento pelvico.</div>
@@ -583,7 +678,7 @@ VIEWS.home=st=>{setTimeout(()=>{if(infAttivo()&&!$("bGuarita")){app.insertAdjace
   <div class="bar" style="margin-top:8px"><i style="width:${Math.min(100,st.minCardio/1.5)}%"></i></div>
   <button class="ghost" id="bLeggi" style="padding-left:0">Aggiorna da Apple Salute ›</button></div>
  <div class="tiles">
-  ${[["checkin","run","Allenamento","Il giorno di oggi, guidato"],["collo","neck","Collo e trapezio","Ogni giorno, 10 minuti"],["cardio","heart","Cardio da zero","Timer e intervalli"],["linfatico","leg","Gambe leggere","Automassaggio guidato"],["tecnica","cam","Controllo tecnica","Con la fotocamera"],["diario","book","Diario","Peso, misure, sintomi"],["manuale","dumb","Manuale","49 schede illustrate"],["importa","plus","Importa","Da reel e video"],["gambe","drop","Gambe leggere","Circolazione e drenaggio"],["esercizi","list","Il mio programma","Le schede di oggi"],["coach","chat","Parla col coach","Apre Claude"],["impost","gear","Impostazioni","Voce, backup"]].map(([g,i,b,sp],k)=>`<button class="tile${g==="coach"?" hi":""}" data-go="${g}"><span class="ic">${IC[i]}</span><div><b>${b}</b><br><span>${sp}</span></div></button>`).join("")}
+  ${[["checkin","run","Allenamento","Il giorno di oggi, guidato"],["collo","neck","Collo e trapezio","Ogni giorno, 10 minuti"],["cardio","heart","Cardio da zero","Timer e intervalli"],["linfatico","leg","Gambe leggere","Automassaggio guidato"],["tecnica","cam","Controllo tecnica","Con la fotocamera"],["diario","book","Diario","Peso, misure, sintomi"],["manuale","dumb","Manuale","49 schede illustrate"],["importa","plus","Importa","Da reel e video"],["gambe","drop","Gambe leggere","Circolazione e drenaggio"],["esercizi","list","Il mio programma","Le schede di oggi"],["coach","chat","Parla col coach","Apre Claude"],["profilo","book","Il mio profilo","Misure e obiettivi"],["famiglia","heart","Famiglia","Adriano, Fabio…"],["impost","gear","Impostazioni","Voce, backup"]].map(([g,i,b,sp],k)=>`<button class="tile${g==="coach"?" hi":""}" data-go="${g}"><span class="ic">${IC[i]}</span><div><b>${b}</b><br><span>${sp}</span></div></button>`).join("")}
  </div>`;
  const aggiornaHAE=()=>{location.href="shortcuts://run-shortcut?name="+encodeURIComponent("Aggiorna Coach")};
  $("bLeggi").onclick=aggiornaHAE;const bh=$("bHAE");if(bh)bh.onclick=aggiornaHAE;
@@ -598,15 +693,15 @@ VIEWS.checkin=st=>{
  app.innerHTML=`<div class="card"><p class="muted">Due secondi: in base a come stai l'allenamento si adatta da solo.</p>
  ${sc("energia","Energia (1 = a terra, 5 = carica)",5,1)}
  <p class="muted" style="margin:14px 0 0">Fastidio da 0 a 10 (fino a 3 va bene)</p>
- ${sc("cervicale","Cervicale",10)}${sc("schiena","Schiena",10)}${sc("ginocchio","Ginocchio destro",10)}${sc("spalla","Spalle",10)}
+ ${sc("cervicale","Cervicale",10)}${sc("schiena","Schiena",10)}${sc("ginocchio",fam()?"Ginocchia":"Ginocchio destro",10)}${sc("spalla","Spalle",10)}
  ${sc("gambe","Gambe pesanti o gonfie",3)}
  <label><input type="checkbox" id="cbCap" ${c.capogiri?"checked":""} style="width:auto;min-height:0;margin-right:8px">Un po' di capogiri o testa leggera</label>
  <label><input type="checkbox" id="cbPal" ${c.palpitazioni?"checked":""} style="width:auto;min-height:0;margin-right:8px">Palpitazioni, battito veloce a riposo o pressione alta oggi</label>
  <label><input type="checkbox" id="cbForm" ${c.formicolio?"checked":""} style="width:auto;min-height:0;margin-right:8px">Formicolio o intorpidimento, vertigini forti, dolore acuto o al petto</label>
- <label style="margin-top:14px">Cos'altro senti oggi?</label>
- <textarea id="taSento" rows="3" placeholder="Per esempio: dolore alla spalla destra quando alzo il braccio, caviglia ancora gonfia, stanca dopo il turno di notte" style="width:100%">${esc(c.sento||"")}</textarea>
+ <label style="margin-top:14px">${fam()?"Cosa vuoi fare oggi e come ti senti?":"Cos'altro senti oggi?"}</label>
+ <textarea id="taSento" rows="3" placeholder="${fam()?"Per esempio: oggi voglio allenare le gambe, ho 30 minuti, sono un po' stanco, domani ho la partita":"Per esempio: dolore alla spalla destra quando alzo il braccio, caviglia ancora gonfia, stanca dopo il turno di notte"}" style="width:100%">${esc(c.sento||"")}</textarea>
  <p class="muted" style="margin:4px 0 0">Puoi anche dettarlo con il microfono della tastiera. Il coach rifà l'allenamento in base a quello che scrivi.</p>
- <p class="muted">Allenati ad almeno 2 ore dai pasti: con ernia iatale e reflusso è più facile.</p>
+ ${fam()?"":`<p class="muted">Allenati ad almeno 2 ore dai pasti: con ernia iatale e reflusso è più facile.</p>`}
  <p></p><button class="co" id="bGo" style="width:100%">Vedi l'allenamento di oggi</button></div>`;
  app.querySelectorAll(".scale").forEach(s=>s.onclick=e=>{const b=e.target.closest("button");if(!b)return;c[s.dataset.k]=+b.dataset.v;s.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b))});
  $("bGo").onclick=()=>{c.sento=$("taSento").value.trim();c.formicolio=$("cbForm").checked;c.capogiri=$("cbCap").checked;c.palpitazioni=$("cbPal").checked;D.checkin[oggi()]=c;save();vai("seduta")};
@@ -690,6 +785,7 @@ const chiediAdatta=async(a,c)=>{try{const cat=Object.keys(EX).filter(k=>!/^i_/.t
 const tieniAI=(a,r)=>{if(!Array.isArray(r.tieni))return;const ok=r.tieni.filter(id=>EX[id]);const via=a.x.filter(x=>!ok.includes(x.id));if(via.length&&via.length<a.x.length+1){a.x=a.x.filter(x=>ok.includes(x.id));via.forEach(x=>a.note.push(EX[x.id].n+": oggi lo saltiamo."))}};
 /* ---------- SEDUTA ---------- */
 VIEWS.seduta=st=>{
+ if(fam())return VIEWS.sedutaFam(st);
  if(!st)return vai("home");
  const s=SESS[st.key];let c=D.checkin[oggi()];
  head(st.f===1?"Total body":s.t);
