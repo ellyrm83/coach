@@ -208,28 +208,29 @@ Profilo: ${String(b.profilo || "").slice(0, 1500)}
 ${b.attrezzi ? "Attrezzi a casa: " + String(b.attrezzi).slice(0, 700) : ""}
 ${b.dati ? "Dati recenti: " + String(b.dati).slice(0, 600) : ""}
 ${b.allenamento ? "Allenamento di oggi già proposto: " + String(b.allenamento).slice(0, 600) : ""}
-${Array.isArray(b.schede) ? "Esercizi con scheda illustrata nell'app: " + b.schede.slice(0, 90).map(x => String(x).slice(0, 40)).join(", ") + ". Quando sono adatti alla persona e agli attrezzi, scegli questi e scrivi il nome identico.\n" : ""}Se la persona chiede un allenamento (o lo vuole cambiare), preparalo in "allenamento" con 3 fasi (Riscaldamento, Parte centrale, Defaticamento; oppure Sciogliere, Allungare, Rinforzare dolce se ha dolori), 3-6 esercizi per fase con dose precisa, 2-3 istruzioni e il motivo; altrimenti metti "allenamento": null.
-Rispondi SOLO con JSON: {"risposta":"testo per la persona","allenamento":null}`;
+L'allenamento vero e proprio lo prepara subito dopo l'app, e la persona lo apre da un pulsante sotto la tua risposta: tu NON elencare gli esercizi, di' solo in 2-4 frasi come lo imposti e perché.
+"prepara" è true ogni volta che la persona dice cosa vuole fare, come si sente, quanto tempo ha, cosa le fa male, oppure vuole cambiare qualcosa: non aspettare che chieda la scheda. È false solo per saluti, ringraziamenti o domande generali. In "richiesta" riassumi per il preparatore tutto quello che ha detto oggi: voglie, tempo, zone, fastidi, attrezzi, cosa togliere.
+Rispondi SOLO con JSON: {"risposta":"testo per la persona","prepara":true,"richiesta":"riassunto"}`;
       try {
-        const r = await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast", { messages: [{ role: "system", content: sys }, ...msg], max_tokens: 2500 });
+        const r = await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast", { messages: [{ role: "system", content: sys }, ...msg], max_tokens: 900 });
         const testo = testoRisposta(r), j = primoJSON(testo);
-        if (j && j.risposta) return json({ risposta: String(j.risposta), allenamento: j.allenamento && Array.isArray(j.allenamento.fasi) ? j.allenamento : null });
-        return json({ risposta: String(testo || "Scusa, non ho capito: me lo ripeti?").replace(/^\{[\s\S]*$/, "Scusa, me lo ripeti con altre parole?"), allenamento: null });
+        if (j && j.risposta) return json({ risposta: String(j.risposta), prepara: j.prepara !== false && j.prepara !== "false", richiesta: String(j.richiesta || "").slice(0, 900), allenamento: null });
+        return json({ risposta: String(testo || "Scusa, non ho capito: me lo ripeti?").replace(/^\{[\s\S]*$/, "Scusa, me lo ripeti con altre parole?"), prepara: null, allenamento: null });
       } catch (e) { return json({ errore: "AI: " + e.message }, 502) }
     }
     // l'app → qui: POST /adatta {testo, esercizi:[{id,n,sets,reps}], catalogo:[{id,n,z}], infortunio}
     if (url.pathname === "/adatta" && req.method === "POST") {
       if (!env.AI) return json({ errore: "Intelligenza artificiale non collegata al servizio" }, 503);
       let b; try { b = await req.json(); } catch (e) { return json({ errore: "dati non validi" }, 400); }
-      const testo = String(b.testo || "").slice(0, 600);
+      const testo = String(b.testo || "").slice(0, 1200);
       if (!testo.trim() && !b.programma) return json({ errore: "testo vuoto" }, 400);
       const chi = b.profilo ? "La persona che segui: " + String(b.profilo).slice(0, 1500) : "La tua paziente è una donna di 43 anni, sovrappeso, con diastasi addominale di 2,5 cm (niente crunch, niente plank lunghi, niente spinte a pancia gonfia, espira sullo sforzo), ernia iatale con reflusso (evita di stare a lungo a testa in giù o a pancia in giù), una pericardite in passato (intensità moderata, niente fiatone forte).";
       if (b.programma) {
         const p2 = `Sei un preparatore atletico e fisioterapista esperto, attento e premuroso. ${chi}
-${b.attrezzi ? "Attrezzi a disposizione: " + String(b.attrezzi).slice(0, 600) + ".\n" : ""}${b.dati ? "Dati recenti: " + String(b.dati).slice(0, 600) + ".\n" : ""}${b.storia ? "Allenamenti degli ultimi giorni: " + String(b.storia).slice(0, 400) + ".\n" : ""}Oggi come si sente: "${testo || "bene"}"
-${Array.isArray(b.schede) ? "Esercizi con scheda illustrata nell'app: " + b.schede.slice(0, 90).map(x => String(x).slice(0, 40)).join(", ") + ". Quando sono adatti alla persona e agli attrezzi, scegli questi e scrivi il nome identico.\n" : ""}Prepara l'allenamento di oggi cucito su di lui/lei, adatto al suo obiettivo, al suo sport, alla sua età e ai suoi dati, con progressione rispetto ai giorni precedenti. Se è minorenne niente diete né carichi massimali: tecnica, prevenzione infortuni, forza a corpo libero o carichi leggeri. Se segnala fastidi, inserisci prima esercizi per sciogliere e proteggere quella zona. 3 fasi: Riscaldamento, Parte centrale, Defaticamento; 3-6 esercizi per fase, ognuno con dose precisa (serie x ripetizioni o tempo), 2-3 istruzioni semplici e il motivo in una frase. Dai del tu, tono incoraggiante, niente avvisi medici.
+${b.attrezzi ? "Attrezzi a disposizione: " + String(b.attrezzi).slice(0, 600) + ".\n" : ""}${b.dati ? "Dati recenti: " + String(b.dati).slice(0, 600) + ".\n" : ""}${b.storia ? "Allenamenti degli ultimi giorni: " + String(b.storia).slice(0, 400) + ".\n" : ""}Oggi come si sente e cosa vuole: "${testo || "bene"}"
+${testo ? "Rispetta prima di tutto queste richieste: zone, tempo a disposizione, fastidi, esercizi da mettere o togliere.\n" : ""}${Array.isArray(b.schede) ? "Esercizi con scheda illustrata nell'app: " + b.schede.slice(0, 90).map(x => String(x).slice(0, 40)).join(", ") + ". Quando sono adatti alla persona e agli attrezzi, scegli questi e scrivi il nome identico.\n" : ""}Prepara l'allenamento di oggi cucito su di lui/lei, adatto al suo obiettivo, al suo sport, alla sua età e ai suoi dati, con progressione rispetto ai giorni precedenti. Se è minorenne niente diete né carichi massimali: tecnica, prevenzione infortuni, forza a corpo libero o carichi leggeri. Se segnala fastidi, inserisci prima esercizi per sciogliere e proteggere quella zona. 3 fasi: Riscaldamento, Parte centrale, Defaticamento; 3-6 esercizi per fase, ognuno con dose precisa (serie x ripetizioni o tempo), 2-3 istruzioni semplici e il motivo in una frase. Dai del tu, tono incoraggiante, niente avvisi medici.
 Rispondi solo con questo JSON: {"titolo":"","nota":"una frase","fasi":[{"nome":"Riscaldamento","esercizi":[{"n":"","dose":"","come":["",""],"perche":""}]},{"nome":"Parte centrale","esercizi":[]},{"nome":"Defaticamento","esercizi":[]}]}`;
-        try { return json(await chiediAI(env, p2, null, 2500)) } catch (e) { return json({ errore: "AI: " + e.message }, 502) }
+        try { return json(await chiediAI(env, p2, null, 3200)) } catch (e) { return json({ errore: "AI: " + e.message }, 502) }
       }
       const prompt = `Sei una fisioterapista e osteopata esperta e premurosa. ${chi}
 ${b.infortunio ? "Infortunio in corso: " + b.infortunio + ".\n" : ""}${b.attrezzi ? "Attrezzi che ha a casa: " + String(b.attrezzi).slice(0, 400) + ".\n" : ""}Oggi ha deciso di allenarsi e ti scrive come si sente: "${testo}"
