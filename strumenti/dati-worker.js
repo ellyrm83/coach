@@ -9,7 +9,7 @@ const NUM = ["peso", "passi", "sonno", "fc", "hrv", "kcal", "fcMax", "fcMedia", 
 // Health Auto Export → nome del dato in Salute : [nome nell'app, come si unisce nella giornata]
 const MAPPA = {
   step_count: ["passi", "somma"], resting_heart_rate: ["fc", "media"], heart_rate_variability: ["hrv", "media"],
-  weight_body_mass: ["peso", "ultimo"], body_fat_percentage: ["grassoCorporeo", "ultimo"], body_mass_index: ["bmi", "ultimo"],
+  weight_body_mass: ["peso", "ultimo"], body_fat_percentage: ["grassoCorporeo", "ultimo"], body_mass_index: ["bmi", "ultimo"], lean_body_mass: ["massaMagra", "ultimo"], height: ["altezza", "ultimo"],
   active_energy: ["kcal", "somma"], basal_energy_burned: ["kcalBase", "somma"], apple_exercise_time: ["minAllenamento", "somma"],
   walking_running_distance: ["km", "somma"], flights_climbed: ["piani", "somma"], apple_stand_hour: ["oreInPiedi", "somma"],
   blood_oxygen_saturation: ["spo2", "media"], respiratory_rate: ["respiro", "media"], vo2_max: ["vo2max", "ultimo"],
@@ -26,6 +26,7 @@ const unita = (nome, v, u) => {
   if (u === "kj") return v / 4.184;
   if (u === "lb" || u === "lbs") return v * 0.4536;
   if (u === "mi") return v * 1.609;
+  if (nome === "height") return u === "m" ? v * 100 : u === "in" ? v * 2.54 : u === "ft" ? v * 30.48 : v;
   if (nome === "dietary_water") return u === "l" ? v * 1000 : u.includes("oz") ? v * 29.57 : v;
   if ((nome === "blood_oxygen_saturation" || nome === "body_fat_percentage") && v <= 1) return v * 100;
   return v;
@@ -149,6 +150,8 @@ export default {
       lista("heart_rate").forEach(r => { const k = giornoRoma(r.time || r.start_time), v = num(r.avg ?? r.bpm); if (v != null) gg(k).fc.push({ v, mn: num(r.min) ?? v, mx: num(r.max) ?? v }) });
       const ultimo = (n, campo, f) => lista(n).slice().sort((a, c) => String(a.time).localeCompare(String(c.time))).forEach(r => { const v = f(r); if (v != null) gg(giornoRoma(r.time)).set[campo] = r1(v) });
       ultimo("resting_heart_rate", "fc", r => num(r.bpm)); ultimo("weight", "peso", r => num(r.kilograms)); ultimo("body_fat", "grassoCorporeo", r => num(r.percentage));
+      ultimo("lean_body_mass", "massaMagra", r => num(r.kilograms)); ultimo("bone_mass", "massaOssea", r => num(r.kilograms));
+      ultimo("height", "altezza", r => num(r.meters) != null ? num(r.meters) * 100 : null); ultimo("basal_metabolic_rate", "metabolismo", r => num(r.watts) != null ? num(r.watts) * 20.65 : null);
       ultimo("oxygen_saturation", "spo2", r => num(r.percentage)); ultimo("heart_rate_variability", "hrv", r => num(r.rmssd_millis)); ultimo("vo2_max", "vo2max", r => num(r.ml_per_kg_per_min));
       ultimo("respiratory_rate", "respiro", r => num(r.rate)); ultimo("body_temperature", "temperatura", r => num(r.celsius));
       lista("blood_pressure").forEach(r => { const g = gg(giornoRoma(r.time)); if (num(r.systolic) != null) { g.set.pas = Math.round(num(r.systolic)); g.set.pad = Math.round(num(r.diastolic) || 0) } });
