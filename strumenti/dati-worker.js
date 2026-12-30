@@ -5,7 +5,7 @@
 //   DATI    → collegamento a un archivio KV (Workers KV) chiamato "coach-dati".
 //   PAROLA  → facoltativo: parola per entrare nell'app. Se manca vale la CHIAVE.
 //   ASSETS  → i file dell'app (cartella sito), visibili solo dopo l'accesso.
-const NUM = ["peso", "passi", "sonno", "fc", "hrv", "kcal", "fcMax", "fcMedia", "minAllenamento", "grassoCorporeo", "massaMuscolare", "massaOssea", "acquaCorporea", "grassoViscerale", "vita", "fianchi", "altezza"];
+const NUM = ["peso", "passi", "sonno", "fc", "hrv", "kcal", "fcMax", "fcMedia", "minAllenamento", "grassoCorporeo", "massaMuscolare", "massaOssea", "acquaCorporea", "grassoViscerale", "vita", "fianchi", "coscia", "altezza"];
 // Health Auto Export → nome del dato in Salute : [nome nell'app, come si unisce nella giornata]
 const MAPPA = {
   step_count: ["passi", "somma"], resting_heart_rate: ["fc", "media"], heart_rate_variability: ["hrv", "media"],

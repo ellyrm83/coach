@@ -563,7 +563,7 @@ VIEWS.grafici=(st,quale,modo)=>{if(D.pesoObiettivo===undefined)D.pesoObiettivo=f
 
 /* ---------- PROFILO (per tutti) ---------- */
 const OBIETTIVI=["Dimagrire","Tonificare","Più forza","Più massa muscolare","Prestazione nello sport","Salute e benessere","Recupero da un infortunio"];
-const CAMPI_MISURE=[["peso","Peso","kg"],["grassoCorporeo","Massa grassa","%"],["massaMagra","Massa magra","kg"],["massaMuscolare","Massa muscolare","kg"],["massaOssea","Massa ossea","kg"],["acquaCorporea","Acqua corporea","%"],["grassoViscerale","Grasso viscerale","livello, da Withings se lo misura"],["metabolismo","Metabolismo basale","kcal"],["vita","Circonferenza vita","cm"],["fianchi","Circonferenza fianchi","cm"]];
+const CAMPI_MISURE=[["peso","Peso","kg"],["grassoCorporeo","Massa grassa","%"],["massaMagra","Massa magra","kg"],["massaMuscolare","Massa muscolare","kg"],["massaOssea","Massa ossea","kg"],["acquaCorporea","Acqua corporea","%"],["grassoViscerale","Grasso viscerale","livello"],["metabolismo","Metabolismo basale","kcal"],["vita","Circonferenza vita","cm"],["fianchi","Circonferenza fianchi","cm"],["coscia","Circonferenza coscia, in alto sotto il gluteo","cm"]];
 const etaDa=n=>{if(!n)return null;const d=new Date(n+"T12:00:00"),o=new Date();let a=o.getFullYear()-d.getFullYear();if(o.getMonth()<d.getMonth()||(o.getMonth()===d.getMonth()&&o.getDate()<d.getDate()))a--;return a};
 const ultimaMisura=k=>{for(let i=D.diario.length-1;i>=0;i--){const v=D.diario[i][k];if(typeof v==="number")return{v,data:D.diario[i].data}}return null};
 /* composizione corporea: da peso e % di grasso calcola kg di grasso, massa magra, metabolismo, fabbisogno e andamento */
@@ -572,6 +572,15 @@ const compGiorno=d=>{const p=d.peso;if(typeof p!=="number"||!(p>0))return null;l
  if(typeof g!=="number"||g<=0||g>=75)return null;
  /* la massa magra è tutto ciò che non è grasso (ossa comprese): la bilancia Withings con quel nome manda solo i muscoli */
  const mg=p*g/100;return{data:d.data,peso:p,perc:g,massaGrassa:mg,massaMagra:p-mg}};
+/* metabolismo: massa magra (Katch-McArdle), altrimenti Mifflin-St Jeor; 10-18 anni Schofield (OMS).
+   grasso viscerale: area stimata con le equazioni di Samouda 2013 (18-78 anni), 1 livello = 10 cm² */
+const stime=({peso,grasso,h,e,sesso,vita,coscia})=>{const o={};if(!peso||e==null)return o;const uomo=sesso==="Uomo",donna=sesso==="Donna";
+ if(e<18){if(e>=10&&(uomo||donna)){o.mb=uomo?17.686*peso+658.2:13.384*peso+692.6;o.come="calcolato da peso, età e sesso, con la formula per ragazzi"}return o}
+ if(grasso>0&&grasso<75){o.mb=370+21.6*peso*(1-grasso/100);o.come="calcolato dalla massa magra"}
+ else if(h&&(uomo||donna)){o.mb=10*peso+6.25*h-5*e+(uomo?5:-161);o.come="calcolato da peso, altezza ed età"}
+ if(e<=78&&vita&&coscia){let a=null;if(uomo)a=6*vita-4.41*coscia+1.19*e-213.65;else if(donna&&h)a=2.15*vita-3.63*coscia+1.46*e+6.22*peso/Math.pow(h/100,2)-92.713;
+  if(a!=null){o.area=Math.max(10,a);o.visc=Math.max(1,Math.round(o.area/10))}}
+ return o};
 const corpo=(diario,P)=>{P=P||{};const l=(diario||[]).slice().sort((a,b)=>a.data<b.data?-1:1),c=l.map(compGiorno).filter(Boolean),u=c[c.length-1]||null;
  const ultimo=k=>{for(let i=l.length-1;i>=0;i--)if(typeof l[i][k]==="number")return l[i][k];return null};
  const pe=ultimo("peso"),e=etaDa(P.nascita),minore=e!=null&&e<18,h=P.altezza||ultimo("altezza"),R={u,peso:pe,minore,manca:[]};
@@ -580,11 +589,14 @@ const corpo=(diario,P)=>{P=P||{};const l=(diario||[]).slice().sort((a,b)=>a.data
  if(h&&!minore)R.bmi=pe/Math.pow(h/100,2);
  if(u){const prima=c.filter(x=>{const n=giorni(x.data,u.data);return n>=7&&n<=60}).sort((a,b)=>Math.abs(giorni(a.data,u.data)-30)-Math.abs(giorni(b.data,u.data)-30))[0];
   if(prima)R.var={dal:prima.data,grassa:u.massaGrassa-prima.massaGrassa,magra:u.massaMagra-prima.massaMagra}}else R.manca.push("la massa grassa (%)");
- /* sotto i 18 anni niente calorie: le formule sono per adulti */
- if(!minore&&e!=null){const mis=ultimo("metabolismo");
-  if(mis){R.mb=mis;R.come="misurato dalla bilancia"}
-  else if(u){R.mb=370+21.6*u.massaMagra;R.come="calcolato dalla massa magra"}
-  else if(h&&P.sesso){R.mb=10*pe+6.25*h-5*e+(P.sesso==="Uomo"?5:-161);R.come="calcolato da peso, altezza ed età"}
+ const conData=k=>{for(let i=l.length-1;i>=0;i--)if(typeof l[i][k]==="number")return l[i];return null},dp=conData("peso").data;
+ const st=stime({peso:pe,grasso:u&&u.data===dp?u.perc:ultimo("grassoCorporeo"),h,e,sesso:P.sesso,vita,coscia:ultimo("coscia")});R.mb=st.mb;R.come=st.come;R.visc=st.visc;
+ /* un valore misurato vale finché non arriva un peso più nuovo */
+ const mm=conData("metabolismo");if(mm&&e!=null&&mm.data>=dp){R.mb=mm.metabolismo;R.come="misurato dalla bilancia o scritto a mano"}
+ const mv=conData("grassoViscerale");if(mv&&(R.visc==null||mv.data>=dp)){R.visc=mv.grassoViscerale;R.viscMis=true}
+ if(e!=null&&e>=18&&R.visc==null){if(!vita)R.manca.push("la vita");if(!ultimo("coscia"))R.manca.push("la coscia")}
+ /* sotto i 18 anni niente stima delle calorie giornaliere */
+ if(!minore&&e!=null){
   const ps=l.filter(d=>typeof d.passi==="number"&&d.data<oggi()&&giorni(d.data,oggi())<=14).map(d=>d.passi);
   if(R.mb&&ps.length>=3){const m=ps.reduce((a,b)=>a+b,0)/ps.length;R.passi=m;R.fabb=R.mb*(m<5000?1.4:m<7500?1.5:m<10000?1.6:1.7)}}
  if(!h)R.manca.push("l'altezza");if(e==null)R.manca.push("la data di nascita");
@@ -592,13 +604,14 @@ const corpo=(diario,P)=>{P=P||{};const l=(diario||[]).slice().sort((a,b)=>a.data
 const segno=v=>(v>0?"+":v<0?"−":"")+nf(Math.abs(v),1);
 const cardCorpo=(diario,P,suo)=>{const c=corpo(diario,P);if(c.peso==null)return"";const u=c.u,dg=k=>new Date(k+"T12:00:00").toLocaleDateString("it-IT",{day:"numeric",month:"short"});
  const v=[];if(u){v.push([nf(u.perc,1)+" %","Massa grassa"],[nf(u.massaGrassa,1)+" kg","Grasso in kg"],[nf(u.massaMagra,1)+" kg","Massa magra"],[nf(u.massaMagra/u.peso*100,1)+" %","Massa magra in %"])}
- if(c.bmi)v.push([nf(c.bmi,1),"BMI"]);if(c.mb)v.push([Math.round(c.mb)+" kcal","Metabolismo basale"]);if(c.vh)v.push([nf(c.vh,2),"Vita / altezza"]);if(c.fabb)v.push(["circa "+Math.round(c.fabb/50)*50+" kcal","Consumo al giorno"]);
+ if(c.bmi)v.push([nf(c.bmi,1),"BMI"]);if(c.mb)v.push([Math.round(c.mb)+" kcal","Metabolismo basale"]);if(c.vh)v.push([nf(c.vh,2),"Vita / altezza"]);if(c.visc!=null)v.push([nf(c.visc,1),"Grasso viscerale"+(c.viscMis?"":" (stima)")]);if(c.fabb)v.push(["circa "+Math.round(c.fabb/50)*50+" kcal","Consumo al giorno"]);
  return`<div class="card"><b>Composizione corporea</b>${u?` <span class="muted">· misura del ${dg(u.data)}</span>`:""}<div class="row" style="margin-top:6px">${v.map(([a,b])=>`<div style="flex:1 1 90px"><div style="font-size:18px;font-weight:800;color:var(--teal)">${a}</div><div class="muted">${b}</div></div>`).join("")}</div>
  ${c.var?`<p style="margin:8px 0 0">Dal ${dg(c.var.dal)}: grasso <b>${segno(c.var.grassa)} kg</b>, massa magra <b>${segno(c.var.magra)} kg</b></p>`:""}
  ${c.mb?`<p class="muted" style="margin:6px 0 0">Metabolismo ${c.come}${c.fabb?"; il consumo è una stima dai passi delle ultime due settimane":""}.</p>`:""}
  ${c.vh?`<p class="muted" style="margin:6px 0 0">Vita / altezza stima il grasso sulla pancia: l'obiettivo è restare sotto 0,5.</p>`:""}
+ ${c.visc!=null&&!c.viscMis?`<p class="muted" style="margin:6px 0 0">Grasso viscerale stimato da vita, coscia, età${(P||{}).sesso==="Donna"?" e BMI":""}: meglio restare sotto 10. La scala è diversa da quella di Withings.</p>`:""}
  ${c.manca.length&&!suo?`<p class="muted" style="margin:6px 0 0">Per completare i calcoli manca: ${c.manca.join(", ")}. <button class="ghost" data-go="profilo" style="padding:0">Vai al profilo ›</button></p>`:""}</div>`};
-const testoCorpo=()=>{const c=corpo(D.diario,D.profilo),u=c.u;return[u?"grasso "+nf(u.massaGrassa,1)+" kg, massa magra "+nf(u.massaMagra,1)+" kg":"",c.var?"dal "+c.var.dal+" grasso "+segno(c.var.grassa)+" kg e massa magra "+segno(c.var.magra)+" kg":"",c.vh?"rapporto vita/altezza "+nf(c.vh,2):"",c.mb?"metabolismo basale "+Math.round(c.mb)+" kcal":"",c.fabb?"consumo stimato "+Math.round(c.fabb/50)*50+" kcal al giorno":""].filter(Boolean).join(", ")};
+const testoCorpo=()=>{const c=corpo(D.diario,D.profilo),u=c.u;return[u?"grasso "+nf(u.massaGrassa,1)+" kg, massa magra "+nf(u.massaMagra,1)+" kg":"",c.var?"dal "+c.var.dal+" grasso "+segno(c.var.grassa)+" kg e massa magra "+segno(c.var.magra)+" kg":"",c.visc!=null?"grasso viscerale livello "+nf(c.visc,1):"",c.vh?"rapporto vita/altezza "+nf(c.vh,2):"",c.mb?"metabolismo basale "+Math.round(c.mb)+" kcal":"",c.fabb?"consumo stimato "+Math.round(c.fabb/50)*50+" kcal al giorno":""].filter(Boolean).join(", ")};
 const testoProfilo=()=>{const P=D.profilo||{},e=etaDa(P.nascita),pe=ultimaMisura("peso"),bmi=pe&&P.altezza?pe.v/Math.pow(P.altezza/100,2):null;
  const cp=corpo(D.diario,P).u,mis=CAMPI_MISURE.filter(([k])=>!(cp&&k==="massaMagra")).map(([k,n,u])=>{const m=ultimaMisura(k);return m?n.toLowerCase()+" "+m.v+" "+u:""}).filter(Boolean).join(", ");
  return[(D.io&&D.io.nome)||P.nome||"",P.sesso||"",e!=null?e+" anni":"",P.altezza?"altezza "+P.altezza+" cm":"",bmi?"BMI "+bmi.toFixed(1):"",mis,testoCorpo(),P.obiettivo?"obiettivi: "+P.obiettivo:"",P.sport?"sport: "+P.sport+(P.volte?" ("+P.volte+" volte a settimana)":""):"",P.livello?"livello: "+P.livello:"",P.giorni?"si allena "+P.giorni+" giorni a settimana, "+(P.minuti||45)+" minuti":"",P.salute?"salute e infortuni: "+P.salute:"",P.farmaci?"farmaci/allergie: "+P.farmaci:"",P.note?"note: "+P.note:""].filter(Boolean).join("; ")};
@@ -608,14 +621,14 @@ VIEWS.profilo=()=>{head("Il mio profilo");const P=D.profilo=D.profilo||{},t=oggi
  /* valore da mettere nella casella: ultima misura, altrimenti quello calcolato */
  const auto=(k,m)=>{let v=m?m.v:null;const u=cc.u;
   if(u){if(k==="massaMagra")v=u.massaMagra;if(k==="grassoCorporeo"&&v==null)v=u.perc;if(k==="massaMuscolare"&&v==null&&oss)v=u.massaMagra-oss.v}
-  if(k==="metabolismo"&&v==null&&cc.mb)v=Math.round(cc.mb);return v==null?"":Math.round(v*10)/10};
+  if(k==="metabolismo")v=cc.mb?Math.round(cc.mb):v;if(k==="grassoViscerale"&&cc.visc!=null)v=cc.visc;return v==null?"":Math.round(v*10)/10};
  app.innerHTML=`<div class="card"><h3>Chi sei</h3>
  <label>Nome</label><input id="pNome" value="${esc(P.nome||(D.io&&D.io.nome)||"")}">
  <label>Data di nascita</label><input id="pNasc" type="date" value="${esc(P.nascita||"")}">
  <label>Sesso</label><select id="pSesso">${["","Donna","Uomo"].map(x=>`<option ${P.sesso===x?"selected":""}>${x}</option>`).join("")}</select>
  <label>Altezza (cm)</label><input id="pAlt" type="number" inputmode="decimal" value="${esc(P.altezza||"")}">
  ${bmi?`<p class="muted">Indice di massa corporea (BMI): <b>${bmi.toFixed(1)}</b>${etaDa(P.nascita)!=null&&etaDa(P.nascita)<18?" · sotto i 18 anni il BMI va letto con le curve di crescita del pediatra":""}</p>`:""}</div>
- ${cardCorpo(D.diario,P,true)}<div class="card"><h3>Le mie misure</h3><p class="muted">Si compilano da sole con gli ultimi dati della bilancia e di Salute o Health Connect. Puoi correggerle a mano; lascia vuoto quello che non hai.</p>
+ ${cardCorpo(D.diario,P,true)}<div class="card"><h3>Le mie misure</h3><p class="muted">Si compilano da sole con gli ultimi dati della bilancia e di Salute o Health Connect. Puoi correggerle a mano; lascia vuoto quello che non hai. <b>Massa magra, massa muscolare, grasso viscerale e metabolismo li calcola il Coach</b> mentre scrivi.</p>
  <p class="muted" id="pStato">${D.saluteAgg?"Ultimi dati ricevuti: <b>"+new Date(D.saluteAgg).toLocaleString("it-IT",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+"</b>":"<b>Non è ancora arrivato nessun dato dal telefono.</b>"+(fam()?" In HC Webhook fai la sincronizzazione manuale, poi tocca qui sotto.":"")}</p>
  <button class="sec" id="bPAgg" style="width:100%">Compila con gli ultimi dati</button>
  ${CAMPI_MISURE.map(([k,n,u])=>{const m=ultimaMisura(k);return`<label>${n} (${u})${m&&m.data!==t?` <span class="muted">· ultima ${nf(m.v,1)} il ${new Date(m.data+"T12:00:00").toLocaleDateString("it-IT",{day:"numeric",month:"short"})}</span>`:""}</label><input data-mis="${k}" type="number" step="0.1" inputmode="decimal" ${(()=>{const a=auto(k,m);return`data-orig="${a}" value="${a}"`})()}>`}).join("")}</div>
@@ -632,6 +645,13 @@ VIEWS.profilo=()=>{head("Il mio profilo");const P=D.profilo=D.profilo||{},t=oggi
  <label>Altro che il coach deve sapere</label><textarea id="pNote" rows="2" style="width:100%">${esc(P.note||"")}</textarea>
  ${fam()?`<label>Attrezzi che puoi usare</label><textarea id="pAtt" rows="3" style="width:100%">${esc(D.attrezzi||ATTREZZI_BASE)}</textarea>`:""}
  <p></p><button id="bPSv" style="width:100%">Salva il profilo</button></div>`;
+ /* calcolo dal vivo: cambiando peso, grasso, vita, coscia o dati personali si aggiornano i campi calcolati, tranne quelli scritti a mano */
+ const campo=k=>app.querySelector('[data-mis="'+k+'"]'),nv=k=>{const x=parseFloat(campo(k).value.replace(",","."));return isFinite(x)&&x>0?x:null},AUTO=["massaMagra","massaMuscolare","metabolismo","grassoViscerale"];
+ const ricalcola=()=>{const peso=nv("peso"),g=nv("grassoCorporeo"),h=parseFloat($("pAlt").value.replace(",","."))||null,st=stime({peso,grasso:g,h,e:etaDa($("pNasc").value),sesso:$("pSesso").value,vita:nv("vita"),coscia:nv("coscia")}),magra=peso&&g&&g<75?peso*(1-g/100):null,o=nv("massaOssea");
+  const val={massaMagra:magra,massaMuscolare:magra&&o?magra-o:null,metabolismo:st.mb?Math.round(st.mb):null,grassoViscerale:st.visc};
+  AUTO.forEach(k=>{const el=campo(k);if(val[k]==null||el.dataset.mano)return;const t=String(Math.round(val[k]*10)/10);el.value=t;el.dataset.orig=t})};
+ AUTO.forEach(k=>campo(k).addEventListener("input",e=>{if(e.target.value.trim())e.target.dataset.mano=1;else{delete e.target.dataset.mano;ricalcola()}}));
+ ["peso","grassoCorporeo","massaOssea","vita","coscia"].forEach(k=>campo(k).addEventListener("input",ricalcola));["pAlt","pNasc","pSesso"].forEach(i=>{$(i).addEventListener("input",ricalcola);$(i).addEventListener("change",ricalcola)});
  app.querySelectorAll("[data-ob]").forEach(b=>b.onclick=()=>{b.classList.toggle("on");b.setAttribute("aria-pressed",b.classList.contains("on"))});
  $("bPAgg").onclick=async()=>{const b=$("bPAgg");b.textContent="Leggo i dati…";b.disabled=true;await sincronizza(90);if(!$("bPAgg"))return;
   /* aggiorna solo le misure: quello che stai scrivendo negli altri campi resta */
