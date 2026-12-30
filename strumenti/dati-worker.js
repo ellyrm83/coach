@@ -102,6 +102,8 @@ export default {
         if (invito) return new Response(`<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><script>try{localStorage.setItem("coach.servizio",JSON.stringify({url:location.origin,chiave:${JSON.stringify(p)}}))}catch(e){}location.replace("/")</script>`, { headers: { "Content-Type": "text/html; charset=utf-8", "Set-Cookie": ck, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } });
         return new Response(null, { status: 303, headers: { Location: "/", "Set-Cookie": ck } });
       }
+      /* file per installare l'app sul telefono: non contengono dati personali, devono aprirsi anche senza biscotto */
+      if (["/manifest.webmanifest", "/icon-180.png", "/icon-192.png", "/icon-512.png", "/logo.svg"].includes(url.pathname)) return env.ASSETS.fetch(req);
       if (url.pathname === "/esci") return new Response(null, { status: 303, headers: { Location: "/entra", "Set-Cookie": "coach_s=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax" } });
       if ((await valido(req, env)) === null) return url.pathname === "/entra" || req.headers.get("Accept")?.includes("text/html") ? paginaEntra(false) : new Response("accesso negato", { status: 401 });
       if (url.pathname === "/entra") return Response.redirect(url.origin + "/", 303);
