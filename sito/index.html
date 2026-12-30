@@ -289,7 +289,7 @@ const LINF=[
 const K="coach.v1";
 const ATTREZZI_BASE="Panca multifunzione regolabile (schienale a 7 livelli, leg extension, cuscinetto per i gomiti) con porta pesi; manubri regolabili fino a 20 kg (anche bilanciere e kettlebell); set elastici tubolari con maniglie da 4,5 a 22,5 kg con cavigliere e ancoraggio per porta; 3 elastici a fascia (leggero, medio, forte); elastico a pedali con 4 tubi; barra da Pilates con elastici; palla da Pilates piccola 25 cm; rullo per massaggio (foam roller) con pallina da massaggio e stick; tappetino da yoga; cyclette pieghevole; sbarra per trazioni da porta; attrezzo per l'interno coscia (thigh master); mattoncino da yoga; cerchio da Pilates (magic circle); elettrostimolatore TENS/EMS/massaggio Tesmed TE-880R Plus; tapis roulant Citysports pieghevole; amaca da yoga da porta (solo con i piedi a terra, per allungamenti assistiti: niente sospensione completa né testa in giù); Gymform Squat Perfect (sgabello a molla per squat assistiti: ci si siede e ci si rialza con il supporto); una seconda sbarra da porta in un'altra stanza; fascia lunga rosa in tessuto appesa alla sbarra (utile per allungamenti assistiti e trazioni facilitate)";
 let D={start:null,logs:[],diario:[],checkin:{},voce:true,watch:true,viaCardio:false,coachUrl:"https://claude.ai/projects"};
-try{const s=localStorage.getItem(K);if(s)D=Object.assign(D,JSON.parse(s))}catch(e){}
+let vuotoAllAvvio=true;try{const s=localStorage.getItem(K);if(s){D=Object.assign(D,JSON.parse(s));vuotoAllAvvio=false}}catch(e){}
 /* distorsione caviglia destra, pronto soccorso del 22/12/2026: 6 giorni */
 if(D.infortunio===undefined)D.infortunio={zona:"Caviglia destra",dal:"2026-12-22",fino:"2026-12-28"};
 let cambioPersona=false;
@@ -320,8 +320,26 @@ const IMPORT=daSalute();
 /* servizio dati: i Comandi Rapidi mandano i valori di Salute, l'app li legge da sola */
 const CFG={url:"",chiave:""};try{Object.assign(CFG,JSON.parse(localStorage.getItem("coach.servizio")||"{}"))}catch(e){}
 if(/workers\.dev$/.test(location.hostname)&&!CFG.url)CFG.url=location.origin;
-/* primo avvio sul nuovo indirizzo: riprende i dati salvati */
-if(CFG.url&&CFG.chiave&&!localStorage.getItem("coach.v1")){fetch(CFG.url.replace(/\/$/,"")+"/stato",{headers:{"X-Chiave":CFG.chiave}}).then(r=>r.ok?r.json():null).then(o=>{if(o&&Array.isArray(o.logs)&&o.logs.length+((o.diario||[]).length)>0){try{localStorage.setItem("coach.v1",JSON.stringify(o))}catch(e){}location.reload()}}).catch(()=>{})}
+/* nell'app basta l'accesso già fatto, anche se la chiave non è salvata in questo telefono */
+const collegato=()=>!!(CFG.url&&(CFG.chiave||CFG.url===location.origin));
+/* ---- dati al sicuro: prima si leggono quelli salvati nel servizio e si uniscono, solo dopo si può scrivere ---- */
+let cloudPronto=false;
+const pieno=v=>v!=null&&v!==""&&!(Array.isArray(v)&&!v.length)&&!(typeof v==="object"&&!Array.isArray(v)&&!Object.keys(v).length);
+const riempi=(a,b)=>{let n=0;Object.keys(b||{}).forEach(k=>{if(!pieno(a[k])&&pieno(b[k])){a[k]=b[k];n++}});return n};
+const unisci=(o,vuoto)=>{if(!o||typeof o!=="object"||!Array.isArray(o.logs))return 0;let n=0;
+ const visti=new Set(D.logs.map(x=>JSON.stringify(x)));o.logs.forEach(x=>{const k=JSON.stringify(x);if(!visti.has(k)){visti.add(k);D.logs.push(x);n++}});if(n)D.logs.sort((a,b)=>String(a.data)<String(b.data)?-1:1);
+ (o.diario||[]).forEach(x=>{if(!x||!x.data)return;const d=D.diario.find(y=>y.data===x.data);if(!d){D.diario.push(x);n++}else n+=riempi(d,x)});D.diario.sort((a,b)=>a.data<b.data?-1:1);
+ D.profilo=D.profilo||{};n+=riempi(D.profilo,o.profilo);D.checkin=D.checkin||{};n+=riempi(D.checkin,o.checkin);
+ if(o.start&&(!D.start||o.start<D.start)){D.start=o.start;n++}
+ Object.keys(o).forEach(k=>{if(["logs","diario","profilo","checkin","start","io","turni","progOggi"].includes(k))return;if(k==="infortunio"){if(vuoto)D[k]=o[k];return}if(vuoto?pieno(o[k])||typeof o[k]==="boolean":!pieno(D[k])&&pieno(o[k])){D[k]=o[k];n++}});return n};
+const recupera=async()=>{if(cloudPronto)return;try{const r=await fetch(CFG.url.replace(/\/$/,"")+"/stato",{headers:{"X-Chiave":CFG.chiave}});if(!r.ok)return;const o=await r.json(),id=(D.io&&D.io.id)||"";
+  let n=unisci(o,vuotoAllAvvio);
+  /* copie messe da parte in questo telefono: si riprendono solo quelle della stessa persona */
+  ["coach.v1.prima","coach.v1.p."+(id||"elisa")].forEach(k=>{try{const c=JSON.parse(localStorage.getItem(k)||"null");if(c&&((c.io&&c.io.id)||"")===id&&!(D.ripresi||{})[k]){n+=unisci(c,false);D.ripresi=D.ripresi||{};D.ripresi[k]=oggi()}}catch(e){}});
+  /* profilo di Elisa: se è vuoto riparte da quello che il Coach sa già di lei */
+  if(!id){const P=D.profilo=D.profilo||{};n+=riempi(P,{nome:"Elisa",sesso:"Donna",obiettivo:"Dimagrire, Tonificare",salute:PROFILO_ELISA+"; distorsione alla caviglia destra il 22 dicembre 2026"})}
+  vuotoAllAvvio=false;cloudPronto=true;save();
+  if(n&&!(document.activeElement&&document.activeElement.matches("input,textarea,select"))){const v=location.hash.slice(1)||"home";if(["home","profilo","grafici","diario"].includes(v))render(v)}}catch(e){}};
 let ultimoSync=null,syncErr="";
 /* turni dal Bullet Journal (che li prende da InTurno): riposo, mattina, pomeriggio, notte */
 const turnoDa=t=>{if(!t)return"";if(t.k&&t.k!=="lavoro")return"riposo";const a=+t.s,b=+t.e;if(!isFinite(a))return"";const fine=b<=a?b+24:b;return a>=19||fine>=24||a<5?"notte":a<12?"mattina":"pomeriggio"};
@@ -330,9 +348,9 @@ const leggiTurni=async()=>{try{const r=await fetch(CFG.url.replace(/\/$/,"")+"/t
 const turnoOggiTxt=()=>{const t=(D.turni||{})[oggi()];if(!t)return"";const h=x=>{x=((+x%24)+24)%24;return String(Math.floor(x)).padStart(2,"0")+":"+String(Math.round(x%1*60)).padStart(2,"0")};return t.k!=="lavoro"?(t.l||"Riposo"):((t.l?t.l+" · ":"")+h(t.s)+"–"+h(t.e))};
 const leggiIo=async()=>{try{const r=await fetch(CFG.url.replace(/\/$/,"")+"/io",{headers:{"X-Chiave":CFG.chiave}});if(!r.ok)return;const j=await r.json();
  /* in questo telefono è entrata un'altra persona: i dati di prima si mettono da parte e non finiscono nel suo profilo */
- if(D.io&&(D.io.id||"")!==(j.id||"")){cambioPersona=true;clearTimeout(tSalva);try{localStorage.setItem("coach.v1.prima",JSON.stringify(D));localStorage.removeItem("coach.v1")}catch(e){}location.reload();return}
- const cambia=JSON.stringify(j)!==JSON.stringify(D.io);D.io=j;if(j.id&&!D.start)D.start=oggi();save();if(cambia&&(location.hash.slice(1)||"home")==="home")render("home")}catch(e){}};
-const sincronizza=async(gg)=>{if(!CFG.url||!CFG.chiave)return false;if(!gg){leggiTurni();leggiIo()}
+ if(D.io&&(D.io.id||"")!==(j.id||"")){cambioPersona=true;clearTimeout(tSalva);try{localStorage.setItem("coach.v1.p."+(D.io.id||"elisa"),JSON.stringify(D));localStorage.removeItem("coach.v1")}catch(e){}location.reload();return}
+ const cambia=JSON.stringify(j)!==JSON.stringify(D.io);D.io=j;await recupera();if(j.id&&!D.start)D.start=oggi();save();if(cambia&&(location.hash.slice(1)||"home")==="home")render("home")}catch(e){}};
+const sincronizza=async(gg)=>{if(!collegato())return false;if(!gg){leggiTurni();leggiIo()}
  try{const r=await fetch(CFG.url.replace(/\/$/,"")+"/salute?giorni="+(gg||30),{headers:{"X-Chiave":CFG.chiave}});if(!r.ok)throw new Error(r.status);
   const righe=await r.json();let cambiato=false;
   const agg=righe.map(x=>x.aggiornato).filter(Boolean).sort().pop();if(agg)D.saluteAgg=agg;
@@ -344,7 +362,7 @@ const sincronizza=async(gg)=>{if(!CFG.url||!CFG.chiave)return false;if(!gg){legg
   if(!(D.profilo&&D.profilo.altezza)){const a=righe.map(x=>x.altezza).filter(Boolean)[0];if(a){D.profilo=D.profilo||{};D.profilo.altezza=a;cambiato=true}}
   if(cambiato){D.diario.sort((a,b)=>a.data<b.data?-1:1);save()}
   ultimoSync=new Date();syncErr="";return cambiato}catch(e){syncErr="Servizio dati non raggiungibile";return false}};
-let tSalva=0;const salvaCloud=()=>{if(!CFG.url||!CFG.chiave)return;clearTimeout(tSalva);tSalva=setTimeout(()=>{try{fetch(CFG.url.replace(/\/$/,"")+"/stato",{method:"PUT",headers:{"X-Chiave":CFG.chiave,"Content-Type":"application/json"},body:JSON.stringify(D)}).catch(()=>{})}catch(e){}},3000)};
+let tSalva=0;const salvaCloud=()=>{if(!collegato()||!cloudPronto)return;clearTimeout(tSalva);tSalva=setTimeout(()=>{try{fetch(CFG.url.replace(/\/$/,"")+"/stato",{method:"PUT",headers:{"X-Chiave":CFG.chiave,"Content-Type":"application/json"},body:JSON.stringify(D)}).catch(()=>{})}catch(e){}},3000)};
 
 /* ============ STATO DEL PROGRAMMA ============ */
 const stato=()=>{
@@ -652,7 +670,7 @@ VIEWS.profilo=()=>{head("Il mio profilo");const P=D.profilo=D.profilo||{},t=oggi
  const auto=(k,m)=>{let v=m?m.v:null;const u=cc.u;
   if(u){if(k==="massaMagra")v=u.massaMagra;if(k==="grassoCorporeo"&&v==null)v=u.perc;if(k==="massaMuscolare"&&v==null&&oss)v=u.massaMagra-oss.v}
   if(k==="metabolismo")v=cc.mb?Math.round(cc.mb):v;if(k==="grassoViscerale"&&cc.visc!=null)v=cc.visc;return v==null?"":Math.round(v*10)/10};
- app.innerHTML=`<div class="card"><h3>Chi sei</h3>
+ app.innerHTML=`${D.io?`<div class="card"><b>Questo è il profilo di ${esc(D.io.nome||"Elisa")}</b><p class="muted" style="margin:4px 0 0">Non sei tu? <a href="/esci">Esci</a> e rientra con la tua parola d'accesso: i dati di ognuno restano salvati.</p></div>`:""}<div class="card"><h3>Chi sei</h3>
  <label>Nome</label><input id="pNome" value="${esc(P.nome||(D.io&&D.io.nome)||"")}">
  <label>Data di nascita</label><input id="pNasc" type="date" value="${esc(P.nascita||"")}">
  <label>Sesso</label><select id="pSesso">${["","Donna","Uomo"].map(x=>`<option ${P.sesso===x?"selected":""}>${x}</option>`).join("")}</select>
@@ -722,7 +740,7 @@ const chiediProgramma=async(c,prof)=>{try{const t=oggi(),ult=D.diario.slice(-7).
  if(!r.ok)return null;const j=await r.json();return j&&j.fasi?j:null}catch(e){return null}};
 VIEWS.sedutaFam=st=>{head("Allenamento di oggi");const t=oggi(),c=D.checkin[t]||{},chiave=t+"|"+(c.sento||"")+"|"+(c.energia||3);
  const pronto=D.progOggi&&D.progOggi.k===chiave?D.progOggi.r:null,prog=pronto||progLocale(c);
- if(!pronto&&CFG.url&&CFG.chiave&&!progInCorso){progInCorso=true;chiediProgramma(c).then(r=>{progInCorso=false;if(r){D.progOggi={k:chiave,r};save()}if(location.hash==="#seduta")VIEWS.sedutaFam(st)})}
+ if(!pronto&&collegato()&&!progInCorso){progInCorso=true;chiediProgramma(c).then(r=>{progInCorso=false;if(r){D.progOggi={k:chiave,r};save()}if(location.hash==="#seduta")VIEWS.sedutaFam(st)})}
  app.innerHTML=boxCura(prog,progInCorso).replace("Su misura per te oggi","Cucito su di te").replace("Ho fatto la seduta di cura","Allenamento fatto").replace("Se poi te la senti, sotto c'è il resto dell'allenamento già adattato.","")+`<div class="card"><b>Vuoi cambiare qualcosa?</b><textarea id="taCambia" rows="2" style="width:100%;margin-top:6px" placeholder="Per esempio: più addome, niente salti, ho solo 20 minuti, mi fa male il ginocchio"></textarea><button class="co" id="bCambia" style="width:100%;margin-top:8px">Rifallo così</button></div><button class="sec" id="bRig" style="width:100%">Rifammelo diverso</button>`;
  const bc=$("bCura");if(bc)bc.onclick=()=>{D.logs.push({data:t,tipo:"programma",titolo:prog.titolo});save();bc.textContent="Fatto ✓";bc.disabled=true};
  app.querySelectorAll(".curaEs").forEach(el=>el.onclick=ev=>{if(!ev.target.closest("button,details,.mov"))el.classList.toggle("fatto")});
@@ -771,7 +789,8 @@ VIEWS.famiglia=(st,chi)=>{head("Famiglia");if(fam())return vai("home");
 /* ---------- CHAT CON IL COACH (intelligenza artificiale) ---------- */
 let chatInCorso=false;
 const datiRecenti=()=>D.diario.slice(-5).map(d=>[d.data,d.peso!=null?"peso "+d.peso:"",d.passi!=null?d.passi+" passi":"",d.sonno!=null?d.sonno+" h sonno":"",d.fc!=null?"FC riposo "+d.fc:"",d.kcalCibo!=null?Math.round(d.kcalCibo)+" kcal mangiate":""].filter(Boolean).join(" ")).join("; ");
-const profiloChat=()=>{if(fam())return testoProfilo();const P=D.profilo||{};return"Elisa, 43 anni, check-in agent in aeroporto con turni anche notturni; obiettivo dimagrire e tonificare; diastasi addominale 2,5 cm (niente crunch, espira sullo sforzo), ernia iatale con reflusso, pericardite in passato (intensità moderata), cervicale e trapezio spesso tesi"+(infAttivo()?", in ripresa da una distorsione alla "+D.infortunio.zona:"")+(P.note?"; "+P.note:"")+"; "+testoProfilo()};
+const PROFILO_ELISA="diastasi addominale 2,5 cm (niente crunch, espira sullo sforzo), ernia iatale con reflusso, pericardite in passato (intensità moderata), cervicale e trapezio spesso tesi";
+const profiloChat=()=>{if(fam())return testoProfilo();const P=D.profilo||{};return"Elisa, 43 anni, check-in agent in aeroporto con turni anche notturni; obiettivo dimagrire e tonificare; "+PROFILO_ELISA+(infAttivo()?", in ripresa da una distorsione alla "+D.infortunio.zona:"")+(P.note?"; "+P.note:"")+"; "+testoProfilo()};
 /* dalla chat all'allenamento: sistema quello che risponde l'IA e lo mette come allenamento di oggi */
 const progValido=j=>{if(!j||!Array.isArray(j.fasi))return null;const f=j.fasi.map(x=>({nome:String((x&&x.nome)||"Allenamento"),esercizi:(Array.isArray(x&&x.esercizi)?x.esercizi:[]).filter(e=>e&&e.n).map(e=>({n:String(e.n),dose:String(e.dose||""),come:(Array.isArray(e.come)?e.come:[e.come]).filter(Boolean).map(String),perche:String(e.perche||"")}))})).filter(x=>x.esercizi.length);return f.length?{titolo:String(j.titolo||"Allenamento di oggi"),nota:String(j.nota||""),fasi:f}:null};
 const VUOLE=/allen|eserciz|scheda|seduta|camminat|cors|cyclette|tapis|pesi|gamb|glut|bracci|spall|schien|addom|pancia|petto|collo|stanc|energi|dolor|\bmale\b|fastidi|minut|partita|sciogli|stretch|allung|rinforz|tonific|togli|aggiungi|cambia|oggi (vorrei|voglio)|mi sento/i;
@@ -978,7 +997,7 @@ VIEWS.seduta=st=>{
  const a=adatta(s,c);let cura=null;
  if(c&&c.sento){const ai=c.ai&&c.ai.testo===c.sento&&c.ai.r&&c.ai.r.fasi?c.ai.r:null;
   cura=ai||curaLocale(c.sento);if(ai)tieniAI(a,ai);
-  if(!ai&&CFG.url&&CFG.chiave&&!adattaInCorso){adattaInCorso=true;chiediAdatta(a,c).then(r=>{adattaInCorso=false;if(r&&r.fasi){c.ai={testo:c.sento,r};D.checkin[oggi()]=c;save()}if(location.hash==="#seduta")VIEWS.seduta(stato())})}}
+  if(!ai&&collegato()&&!adattaInCorso){adattaInCorso=true;chiediAdatta(a,c).then(r=>{adattaInCorso=false;if(r&&r.fasi){c.ai={testo:c.sento,r};D.checkin[oggi()]=c;save()}if(location.hash==="#seduta")VIEWS.seduta(stato())})}}
  app.innerHTML=`${cura?boxCura(cura,adattaInCorso):""}${a.note.length?`<div class="alert warn">${a.note.map(esc).join("<br>")}</div>`:""}
  ${D.watch?`<div class="alert ok">Prima di cominciare avvia sull'Apple Watch l'allenamento "Forza tradizionale". Alla fine fermalo dall'orologio.</div>`:""}
  <button class="co" id="bReel" style="width:100%;margin:6px 0 12px;min-height:60px;font-size:18px">▶︎ Modalità video con musica</button>
@@ -1333,7 +1352,7 @@ const fotogrammi=file=>new Promise((ok,ko)=>{const v=document.createElement("vid
   const S=300,G=document.createElement("canvas");G.width=S*3;G.height=S*3;const g=G.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,G.width,G.height);
   fr.forEach((c,k)=>{const x=(k%3)*S,y=Math.floor(k/3)*S,sc=Math.min(S/c.width,S/c.height),w=c.width*sc,h=c.height*sc;g.drawImage(c,x+(S-w)/2,y+(S-h)/2,w,h);g.fillStyle="#7a5ca8";g.fillRect(x+6,y+6,44,40);g.fillStyle="#fff";g.font="bold 30px sans-serif";g.fillText(String(k+1),x+16,y+37)});
   ok({griglia:G.toDataURL("image/jpeg",.8),fr:fr.map(c=>c.toDataURL("image/jpeg",.8)),v})}});
-const chiamaImporta=async corpo=>{if(!CFG.url||!CFG.chiave)throw new Error("Collega prima il servizio nelle Impostazioni");
+const chiamaImporta=async corpo=>{if(!collegato())throw new Error("Collega prima il servizio nelle Impostazioni");
  const r=await fetch(CFG.url.replace(/\/$/,"")+"/importa",{method:"POST",headers:{"X-Chiave":CFG.chiave,"Content-Type":"application/json"},body:JSON.stringify(corpo)});const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error(j.errore||"Importazione non riuscita");return j};
 VIEWS.impNuovo=(st,link,editId)=>{const old=(D.importati||[]).find(x=>x.id===editId)||{};head(editId?"Modifica":"Importa esercizio");
  const f={f1:old.f1||"",f2:old.f2||""};

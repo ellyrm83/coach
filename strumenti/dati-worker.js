@@ -346,7 +346,12 @@ Rispondi SOLO con questo JSON, in italiano semplice:
     // copia dei dati dell'app, per ritrovarli su ogni dispositivo
     if (url.pathname === "/stato" && req.method === "PUT") {
       const t = await req.text(); if (t.length > 4e6) return json({ errore: "troppo grande" }, 413);
-      await env.DATI.put(K("stato"), t); return json({ ok: true });
+      let nuovo; try { nuovo = JSON.parse(t) } catch (e) { return json({ errore: "dati non validi" }, 400) }
+      /* copia di sicurezza: una al giorno, più una ogni volta che i nuovi dati sono molto più corti dei precedenti */
+      const prima = await env.DATI.get(K("stato"));
+      if (prima && prima.length > 20) { const ck = K("copia:" + oggiRoma()), ttl = { expirationTtl: 90 * 86400 };
+        if (!(await env.DATI.get(ck))) await env.DATI.put(ck, prima, ttl); else if (t.length < prima.length * 0.7) await env.DATI.put(K("copia:" + new Date().toISOString()), prima, ttl) }
+      await env.DATI.put(K("stato"), JSON.stringify(nuovo)); return json({ ok: true });
     }
     if (url.pathname === "/stato" && req.method === "GET") return new Response((await env.DATI.get(K("stato"))) || "{}", { headers: { ...cors, "Content-Type": "application/json" } });
     return json({ errore: "non trovato" }, 404);
