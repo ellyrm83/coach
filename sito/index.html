@@ -439,8 +439,7 @@ const adatta=(sess,c)=>{
  return{x:out,note,warm:sess.warm};
 };
 const _home=()=>0;
-const ALLARME_TXT=/petto|torace|fiato corto|mancanza d[ie] fiato|svenut|svenire|formicol|intorpid|addormentat[oa] (il|la) (braccio|gamba|viso)|vista offuscata|parlare male|forte mal di testa improvviso/i;
-const rosso=c=>c&&(c.formicolio||ALLARME_TXT.test(c.sento||"")||c.palpitazioni||[c.spalla,c.ginocchio,c.schiena,c.cervicale].some(v=>(v|0)>=7));
+const rosso=c=>c&&(c.formicolio||c.palpitazioni||[c.spalla,c.ginocchio,c.schiena,c.cervicale].some(v=>(v|0)>=7));
 
 const bannerInf=()=>{if(!infAttivo())return"";const g=infGiorno();return`<div class="card" style="border:2px solid var(--coral)"><b>${esc(D.infortunio.zona)}: giorno ${g} di 7</b>
  <ul style="margin:8px 0 0;padding-left:20px">${g<=2?"<li>Oggi niente carico sul piede: usa le stampelle.</li>":"<li>Carico solo quanto lo tolleri, con le stampelle.</li>"}<li>Ghiaccio 20 minuti più volte al giorno, con un panno: mai a contatto con la pelle.</li><li>Gel antinfiammatorio 1 volta al giorno per 6 giorni.</li><li>Gamba in alto quando sei seduta o sdraiata.</li></ul>
@@ -613,35 +612,93 @@ VIEWS.checkin=st=>{
 };
 
 
-/* ---------- ADATTAMENTO CON L'INTELLIGENZA ARTIFICIALE (testo libero del check-in) ---------- */
+/* ---------- SEDUTA DI CURA (testo libero del check-in) ----------
+   Stile fisioterapia/osteopatia: prima sciogliere, poi allungare, poi rinforzare dolce. */
 let adattaInCorso=false;
+const E=(n,dose,come,perche)=>({n,dose,come,perche});
+const CURA={
+ collo:{t:"Trapezio e collo",re:/trapezi|collo|cervical|nuca|spalle tese|tension/,f:[
+  [E("Respiro con la pancia, da sdraiata","6 respiri lenti",["Ginocchia piegate, una mano sulla pancia.","Inspira dal naso gonfiando la pancia, non il petto.","Espira lunga dalla bocca e lascia cadere le spalle verso il pavimento."],"Quando il trapezio è teso spesso respiri col petto: questo lo fa riposare."),
+   E("Spalle su e lascia cadere","8 volte",["Porta le spalle verso le orecchie inspirando.","Tieni 2 secondi, poi lasciale cadere di colpo espirando."],"Contrarre e poi mollare insegna al muscolo a rilassarsi."),
+   E("Automassaggio del trapezio con la pallina","1 minuto per lato",["Pallina (anche da tennis) tra trapezio e muro.","Piccoli movimenti su e giù, fermati 20 secondi sui punti tesi respirando."],"Scioglie i punti contratti.")],
+  [E("Allungamento del trapezio","30 secondi x 2 per lato",["Seduta, mano destra sotto il sedere.","Orecchio sinistro verso la spalla sinistra, senza ruotare il viso.","Mano sinistra appoggiata sulla testa, solo il suo peso."],"Allunga il trapezio superiore."),
+   E("Allungamento dell'elevatore della scapola","30 secondi x 2 per lato",["Come prima, ma porta il naso verso l'ascella sinistra.","Senti tirare dietro, tra collo e scapola."],"È il muscolo che spesso fa male 'dietro la spalla'."),
+   E("Apertura del petto alla porta","30 secondi",["Avambracci sugli stipiti all'altezza delle spalle.","Fai un piccolo passo avanti finché senti allungare il petto."],"Il petto chiuso tira avanti le spalle e carica il trapezio.")],
+  [E("Chin tuck da sdraiata","10 x 5 secondi",["Testa appoggiata, fai un 'doppio mento' spingendo la nuca verso il pavimento.","Tieni 5 secondi, senza sollevare la testa."],"Rinforza i flessori profondi del collo, che sostengono la testa al posto del trapezio."),
+   E("Scapole indietro e in basso","10 x 5 secondi",["Seduta dritta, porta le scapole verso le tasche posteriori dei pantaloni.","Collo lungo, spalle lontane dalle orecchie."],"Attiva il trapezio inferiore, che bilancia quello superiore."),
+   E("Isometria del collo","5 secondi x 3 per direzione",["Mano sulla fronte: spingi piano la testa contro la mano senza muoverla.","Ripeti con la mano dietro la testa e ai lati."],"Rinforzo senza movimento, adatto quando c'è tensione.")]]},
+ spalla:{t:"Spalla",re:/spall|braccio|deltoid|scapol/,f:[
+  [E("Pendolo","30 secondi per direzione",["Appoggiati con una mano a un tavolo, busto inclinato.","Lascia pendere il braccio dolente e fai piccoli cerchi, poi avanti-indietro."],"Muove la spalla senza far lavorare i muscoli: decomprime e scioglie."),
+   E("Cerchi con le spalle","10 indietro",["Cerchi lenti e ampi, braccia rilassate."],"Riattiva la scapola.")],
+  [E("Allungamento posteriore della spalla","30 secondi x 2",["Porta il braccio davanti al petto, l'altra mano sopra il gomito.","Avvicina senza alzare la spalla."],"Libera la capsula posteriore, spesso rigida."),
+   E("Scivolamento sul tavolo","10 volte",["Seduta, mano su un panno sul tavolo.","Fai scivolare la mano in avanti piegando il busto, poi torna."],"Recupera l'alzata del braccio senza sforzo.")],
+  [E("Rotazione esterna con elastico leggero","2 x 12",["Gomito attaccato al fianco (puoi mettere un asciugamano arrotolato), piegato a 90°.","Ruota l'avambraccio verso l'esterno, piano, poi torna lentamente."],"Rinforza la cuffia dei rotatori, che stabilizza la spalla."),
+   E("Isometria al muro","5 x 10 secondi",["Gomito piegato, dorso della mano contro il muro.","Spingi verso l'esterno senza muovere il braccio, al 30% della forza."],"Rinforzo che spesso riduce il dolore."),
+   E("Scivolamento delle braccia al muro","2 x 8",["Avambracci sul muro, scivola verso l'alto spingendo leggermente il muro.","Fermati prima del dolore."],"Allena il dentato anteriore, che muove bene la scapola.")]]},
+ schiena:{t:"Schiena",re:/schiena|lomb|sciatic|dorsal|osso sacro|bacino/,f:[
+  [E("Ginocchia al petto alternate","8 per lato",["Sdraiata, porta un ginocchio verso il petto con le mani, respira, cambia."],"Scarica la zona lombare."),
+   E("Tergicristallo con le ginocchia","10 volte",["Sdraiata, ginocchia piegate unite.","Lasciale cadere piano a destra e a sinistra, spalle a terra."],"Mobilizza la colonna con dolcezza."),
+   E("Gatto-cammello lento","8 volte",["A quattro zampe: inarca piano espirando, poi apri il petto inspirando.","Movimento piccolo, niente pancia che cade."],"Muove una vertebra alla volta.")],
+  [E("Posizione del bambino","45 secondi",["Seduta sui talloni, braccia avanti, fronte giù.","Respira verso la schiena."],"Allunga i muscoli lombari."),
+   E("Allungamento del piriforme","30 secondi per lato",["Sdraiata, caviglia destra sul ginocchio sinistro.","Porta la gamba sinistra verso di te."],"Il piriforme teso spesso dà dolore al gluteo e in basso.")],
+  [E("Ponte con espirazione","2 x 10",["Espira, attiva la pancia bassa, solleva il bacino.","Scendi una vertebra alla volta."],"Rinforza glutei e schiena senza caricarla."),
+   E("Bird dog","2 x 6 per lato",["A quattro zampe, allunga braccio e gamba opposti.","Bacino fermo, tieni 3 secondi."],"Stabilità della colonna."),
+   E("Dead bug modificato","2 x 8 per lato",["Sdraiata, gambe a 90°, abbassa un tallone verso il pavimento espirando.","Schiena appoggiata, pancia piatta."],"Addome profondo, adatto alla diastasi.")]]},
+ caviglia:{t:"Caviglia e piede",re:/caviglia|piede|tallone|polpacc|achille|pianta/,f:[
+  [E("Alfabeto col piede","1 volta per piede",["Seduta, scrivi l'alfabeto in aria con l'alluce.","Movimento dalla caviglia, non dal ginocchio."],"Mobilità in tutte le direzioni."),
+   E("Pompa del piede","20 volte",["Gamba alta, punta e flessione del piede ritmiche."],"Riduce il gonfiore.")],
+  [E("Allungamento del polpaccio con asciugamano","30 secondi x 2",["Seduta, gamba tesa, asciugamano sotto la pianta.","Tira verso di te senza dolore."],"Libera la caviglia.")],
+  [E("Raccogli l'asciugamano con le dita","1 minuto",["Asciugamano a terra, arriccialo verso di te con le dita."],"Rinforza i muscoli del piede."),
+   E("Isometrie con elastico","5 x 5 secondi per direzione",["Elastico intorno al piede: spingi in fuori, in dentro, su e giù senza muovere."],"Rinforzo protetto dopo una distorsione."),
+   E("Equilibrio vicino al muro","3 x 20 secondi",["Solo se appoggiare il piede non fa male.","Su un piede, una mano vicino al muro."],"Riallena la stabilità.")]]},
+ ginocchio:{t:"Ginocchio",re:/ginocch|rotula|menisc/,f:[
+  [E("Scivolamento del tallone","10 volte",["Sdraiata, fai scivolare il tallone verso il sedere e torna."],"Mobilità del ginocchio senza carico.")],
+  [E("Allungamento posteriore coscia","30 secondi x 2",["Sdraiata, asciugamano sotto la pianta, gamba tesa verso l'alto."],"Riduce la tensione dietro al ginocchio."),
+   E("Allungamento anteriore coscia sul fianco","30 secondi per lato",["Sdraiata sul fianco, prendi la caviglia e porta il tallone verso il sedere."],"Scarica la rotula.")],
+  [E("Isometria del quadricipite","10 x 5 secondi",["Gamba tesa, asciugamano arrotolato sotto il ginocchio.","Schiaccialo contraendo la coscia."],"Rinforzo che protegge il ginocchio."),
+   E("Gamba tesa sollevata","2 x 10",["Sdraiata, una gamba piegata, l'altra tesa.","Contrai la coscia e solleva fino all'altezza dell'altro ginocchio."],"Quadricipite senza piegare il ginocchio."),
+   E("Conchiglia (clamshell)","2 x 12 per lato",["Sul fianco, ginocchia piegate: apri il ginocchio sopra tenendo i piedi uniti."],"Glutei che tengono in asse il ginocchio.")]]},
+ gambe:{t:"Gambe pesanti",re:/gambe pesanti|gonfi|ritenzion|circolazion/,f:[
+  [E("Gambe al muro con respiro","3 minuti",["Sdraiata, gambe appoggiate al muro.","Respira lento con la pancia."],"Aiuta il ritorno del sangue."),
+   E("Pompa delle caviglie a gambe alte","30 volte",["Gambe al muro: punta e fletti i piedi."],"Il polpaccio è la pompa delle gambe.")],
+  [E("Automassaggio dal basso verso l'alto","2 minuti per gamba",["Carezze decise dalla caviglia al ginocchio, poi dal ginocchio all'inguine."],"Accompagna il drenaggio.")],
+  [E("Bicicletta lenta in aria","1 minuto",["Sdraiata, pedala piano con le gambe in alto."],"Muove la circolazione senza fatica."),
+   E("Ponte","2 x 10",["Solleva il bacino espirando."],"Glutei e circolazione del bacino.")]]},
+ stanca:{t:"Recupero dolce",re:/stanc|sfinit|esaust|dormito poco|notte|giornata no|scarica|recupero/,f:[
+  [E("Respiro 4-6","2 minuti",["Inspira contando 4, espira contando 6."],"Calma il sistema nervoso e abbassa il battito.")],
+  [E("Mobilità della colonna da seduta","8 per direzione",["Seduta: inclinati a destra e a sinistra, poi ruota il busto."],"Toglie la rigidità del turno."),
+   E("Allungamento globale da sdraiata","1 minuto",["Braccia sopra la testa, punte dei piedi lontane, sbadiglia e stirati."],"Riattiva tutto il corpo.")],
+  [E("Camminata tranquilla","10-15 minuti",["Passo comodo, puoi parlare senza fiatone."],"Il movimento leggero recupera meglio del riposo assoluto."),
+   E("Gambe in alto","5 minuti",["Sdraiata, gambe su un cuscino o al muro."],"Per chiudere rilassata.")]]}};
+const FASI_CURA=["Sciogliere","Allungare","Rinforzare dolce"];
+const curaLocale=t=>{t=t.toLowerCase();const z=Object.keys(CURA).filter(k=>CURA[k].re.test(t));if(!z.length)z.push("stanca");
+ const fasi=FASI_CURA.map((nome,i)=>{const es=[];z.forEach(k=>CURA[k].f[i].forEach(e=>{if(es.length<4&&!es.some(x=>x.n===e.n))es.push(e)}));return{nome,esercizi:es}});
+ return{titolo:"Seduta di cura: "+z.map(k=>CURA[k].t.toLowerCase()).join(" e "),nota:"Muoviti sempre in una zona di comfort: un leggero tirare va bene, il dolore no.",fasi}};
+const boxCura=(c,inCorso)=>`<div class="card" style="border:2px solid var(--teal2)"><span class="pill">Su misura per te oggi</span><h2 style="margin:8px 0 4px">${esc(c.titolo||"Seduta di cura")}</h2>
+ ${c.nota?`<p class="muted" style="margin:0 0 8px">${esc(c.nota)}</p>`:""}${inCorso?`<p class="muted" style="margin:0 0 8px">Il coach la sta personalizzando ancora meglio…</p>`:""}
+ ${(c.fasi||[]).filter(f=>f.esercizi&&f.esercizi.length).map((f,i)=>`<h3 style="margin:14px 0 6px;color:var(--teal)">${i+1}. ${esc(f.nome)}</h3>${f.esercizi.map(e=>`<div class="ex curaEs" style="cursor:pointer"><b>${esc(e.n)}</b> <span class="muted">· ${esc(e.dose||"")}</span>
+  <ul class="cl" style="margin:4px 0">${(e.come||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>${e.perche?`<div class="muted" style="font-size:13px">${esc(e.perche)}</div>`:""}</div>`).join("")}`).join("")}
+ <button class="co" id="bCura" style="width:100%;margin-top:10px">Ho fatto la seduta di cura</button>
+ <p class="muted" style="margin:10px 0 0">Se poi te la senti, sotto c'è il resto dell'allenamento già adattato.</p></div>`;
 const chiediAdatta=async(a,c)=>{try{const cat=Object.keys(EX).filter(k=>!/^i_/.test(k)).map(k=>({id:k,n:EX[k].n,z:(EX[k].v&&EX[k].v[0]&&EX[k].v[0].m)||""}));
- const r=await fetch(CFG.url.replace(/\/$/,"")+"/adatta",{method:"POST",headers:{"Content-Type":"application/json","X-Chiave":CFG.chiave},body:JSON.stringify({testo:c.sento,esercizi:a.x.map(x=>({id:x.id,n:EX[x.id].n,sets:x.sets,reps:x.reps})),catalogo:cat,infortunio:infAttivo()?D.infortunio.zona:""})});
+ const r=await fetch(CFG.url.replace(/\/$/,"")+"/adatta",{method:"POST",headers:{"Content-Type":"application/json","X-Chiave":CFG.chiave},body:JSON.stringify({testo:c.sento,esercizi:a.x.map(x=>({id:x.id,n:EX[x.id].n,sets:x.sets,reps:x.reps})),catalogo:cat,infortunio:infAttivo()?D.infortunio.zona:"",attrezzi:D.attrezzi||""})});
  if(!r.ok)return null;const j=await r.json();return j&&!j.errore?j:null}catch(e){return null}};
-const applicaAI=(a,r)=>{const ok=id=>id&&EX[id];
- if(r.stop){a.x=a.x.filter(x=>["respiro","trasverso"].includes(x.id));a.note.unshift("Per quello che hai scritto oggi meglio fermarsi: solo respiri. Se il sintomo non passa o peggiora, senti il medico; con dolore al petto o fiato corto chiama il 112.");return}
- (r.togli||[]).forEach(t=>{if(!ok(t.id))return;const i=a.x.findIndex(x=>x.id===t.id);if(i>=0){a.x.splice(i,1);a.note.push(EX[t.id].n+": tolto"+(t.perche?", "+t.perche:"")+".")}});
- (r.sostituisci||[]).forEach(t=>{if(!ok(t.da)||!ok(t.a))return;if(IN_PIEDI.includes(t.a)&&infAttivo())return;const i=a.x.findIndex(x=>x.id===t.da);if(i<0||a.x.some(x=>x.id===t.a))return;
-  a.x[i]={...a.x[i],id:t.a,v:0};a.note.push(EX[t.da].n+" → "+EX[t.a].n+(t.perche?": "+t.perche:"")+".")});
- (r.aggiungi||[]).slice(0,2).forEach(t=>{if(!ok(t.id)||a.x.some(x=>x.id===t.id))return;if(IN_PIEDI.includes(t.id)&&infAttivo())return;a.x.push(S(t.id,0,Math.min(3,Math.max(1,t.sets|0||2)),String(t.reps||"10")));a.note.push("Aggiunto "+EX[t.id].n+(t.perche?": "+t.perche:"")+".")});
- if(r.meno)a.x=a.x.map(x=>({...x,sets:Math.max(1,x.sets-1)}));
- if(r.nota)a.note.unshift("Coach: "+String(r.nota).slice(0,300))};
+/* dal resto dell'allenamento tiene solo gli esercizi che l'AI giudica adatti oggi */
+const tieniAI=(a,r)=>{if(!Array.isArray(r.tieni))return;const ok=r.tieni.filter(id=>EX[id]);const via=a.x.filter(x=>!ok.includes(x.id));if(via.length&&via.length<a.x.length+1){a.x=a.x.filter(x=>ok.includes(x.id));via.forEach(x=>a.note.push(EX[x.id].n+": oggi lo saltiamo."))}};
 /* ---------- SEDUTA ---------- */
 VIEWS.seduta=st=>{
  if(!st)return vai("home");
- const s=SESS[st.key],c=D.checkin[oggi()];
+ const s=SESS[st.key];let c=D.checkin[oggi()];
  head(st.f===1?"Total body":s.t);
- if(rosso(c)){app.innerHTML=`<div class="alert stop">Oggi niente allenamento. Con formicolio, vertigini forti, palpitazioni, pressione alta, dolore acuto o un fastidio da 7 in su ci si ferma. Se non passa o peggiora, senti il medico.</div>
- <div class="alert stop">Chiama subito il 112 se hai dolore al petto, oppure intorpidimento del viso, difficoltà a parlare, perdita di forza a un braccio o vista offuscata improvvisa.</div><div class="card"><p>Se te la senti: 10 respiri con la pancia e gambe in alto 5 minuti.</p><button class="sec" data-go="home">Torna alla home</button></div>`;return}
+ if(rosso(c)){c={...c,sento:((c.sento||"")+" giornata no, serve recupero dolce").trim()}}
  const pr=prontezza();
  if(pr.liv==="rosso"){app.innerHTML=`<div class="alert warn">Oggi il corpo chiede recupero: ${esc(pr.m.join(", "))}. Niente forza.</div>
-  ${pr.allarme?`<div class="alert stop">${esc(pr.allarme)}: con la tua storia (pericardite, palpitazioni) senti il medico oggi stesso. Se hai dolore al petto o fiato corto, chiama il 112.</div>`:""}
   <div class="card"><h3>Al posto della seduta</h3><ul class="cl"><li>10 respiri con la pancia e pavimento pelvico</li><li>Routine del collo, versione dolce</li><li>${pr.allarme?"Riposo":"Camminata tranquilla 15 minuti"}</li><li>Gambe in alto 5-10 minuti</li></ul><button class="sec" data-go="collo">Collo</button></div>`;return}
- const a=adatta(s,c);
- if(c&&c.sento){const ai=c.ai&&c.ai.testo===c.sento?c.ai.r:null;
-  if(ai)applicaAI(a,ai);
-  else if(CFG.url&&CFG.chiave&&!adattaInCorso){adattaInCorso=true;chiediAdatta(a,c).then(r=>{adattaInCorso=false;if(r){c.ai={testo:c.sento,r};D.checkin[oggi()]=c;save()}if(location.hash==="#seduta")VIEWS.seduta(stato())})}}
- app.innerHTML=`${adattaInCorso?`<div class="alert ok">Il coach sta rifacendo l'allenamento in base a quello che hai scritto…</div>`:""}${a.note.length?`<div class="alert warn">${a.note.map(esc).join("<br>")}</div>`:""}
+ const a=adatta(s,c);let cura=null;
+ if(c&&c.sento){const ai=c.ai&&c.ai.testo===c.sento&&c.ai.r&&c.ai.r.fasi?c.ai.r:null;
+  cura=ai||curaLocale(c.sento);if(ai)tieniAI(a,ai);
+  if(!ai&&CFG.url&&CFG.chiave&&!adattaInCorso){adattaInCorso=true;chiediAdatta(a,c).then(r=>{adattaInCorso=false;if(r&&r.fasi){c.ai={testo:c.sento,r};D.checkin[oggi()]=c;save()}if(location.hash==="#seduta")VIEWS.seduta(stato())})}}
+ app.innerHTML=`${cura?boxCura(cura,adattaInCorso):""}${a.note.length?`<div class="alert warn">${a.note.map(esc).join("<br>")}</div>`:""}
  ${D.watch?`<div class="alert ok">Prima di cominciare avvia sull'Apple Watch l'allenamento "Forza tradizionale". Alla fine fermalo dall'orologio.</div>`:""}
  <button class="co" id="bReel" style="width:100%;margin:6px 0 12px;min-height:60px;font-size:18px">▶︎ Modalità video con musica</button>
  <div class="card"><div class="row"><div><b>Riscaldamento</b><div class="muted">${esc(a.warm||s.warm)}</div></div></div></div>
@@ -650,6 +707,8 @@ VIEWS.seduta=st=>{
  <button class="sec" id="bPlay" style="width:100%">Avvia con timer e voce</button>`;
  $("bPlay").onclick=()=>vai("player",a.x,st.key);
  $("bReel").onclick=()=>vai("reel",a.x,st.key);
+ const bc=$("bCura");if(bc)bc.onclick=()=>{D.logs.push({data:oggi(),tipo:"cura",titolo:cura.titolo});save();bc.textContent="Seduta di cura fatta ✓";bc.disabled=true};
+ app.querySelectorAll(".curaEs").forEach(el=>el.onclick=()=>el.classList.toggle("fatto"));
 };
 
 /* ---------- PLAYER ---------- */

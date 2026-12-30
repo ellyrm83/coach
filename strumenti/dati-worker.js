@@ -63,7 +63,7 @@ async function leggiLink(link) {
 const b64buf = buf => { let s = "", a = new Uint8Array(buf); for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode.apply(null, a.subarray(i, i + 8192)); return btoa(s) };
 const testoRisposta = r => typeof r === "string" ? r : r && (r.response ?? r.result?.response ?? r.choices?.[0]?.message?.content) || "";
 const primoJSON = t => { if (typeof t === "object" && t) return t; const m = String(t).match(/\{[\s\S]*\}/); try { return m ? JSON.parse(m[0]) : null } catch (e) { return null } };
-async function chiediAI(env, prompt, dataUrl) {
+async function chiediAI(env, prompt, dataUrl, maxTok = 900) {
   const sys = "Sei una istruttrice di fitness italiana. Rispondi solo con un oggetto JSON valido, senza altro testo.";
   const errori = [];
   if (dataUrl) {
@@ -72,7 +72,7 @@ async function chiediAI(env, prompt, dataUrl) {
       if (!(await env.DATI.get("ai:licenza"))) { try { await env.AI.run("@cf/meta/llama-3.2-11b-vision-instruct", { prompt: "agree" }) } catch (e) {} await env.DATI.put("ai:licenza", "1") }
       const r = await env.AI.run("@cf/meta/llama-3.2-11b-vision-instruct", { messages: [{ role: "system", content: sys }, { role: "user", content: prompt }], image: bytes, max_tokens: 900 }); const j = primoJSON(testoRisposta(r)); if (j) return j } catch (e) { errori.push("vision: " + e.message) }
   }
-  try { const r = await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast", { messages: [{ role: "system", content: sys }, { role: "user", content: prompt }], max_tokens: 900 }); const j = primoJSON(testoRisposta(r)); if (j) return j } catch (e) { errori.push("testo: " + e.message) }
+  try { const r = await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast", { messages: [{ role: "system", content: sys }, { role: "user", content: prompt }], max_tokens: maxTok }); const j = primoJSON(testoRisposta(r)); if (j) return j } catch (e) { errori.push("testo: " + e.message) }
   throw new Error(errori.join(" | ") || "nessuna risposta");
 }
 
@@ -120,14 +120,14 @@ export default {
       let b; try { b = await req.json(); } catch (e) { return json({ errore: "dati non validi" }, 400); }
       const testo = String(b.testo || "").slice(0, 600);
       if (!testo.trim()) return json({ errore: "testo vuoto" }, 400);
-      const prompt = `Una donna di 43 anni, sovrappeso, con diastasi addominale di 2,5 cm, ernia iatale e una pericardite in passato, sta per fare questo allenamento a casa:
+      const prompt = `Sei una fisioterapista e osteopata esperta e premurosa. La tua paziente è una donna di 43 anni, sovrappeso, con diastasi addominale di 2,5 cm (niente crunch, niente plank lunghi, niente spinte a pancia gonfia, espira sullo sforzo), ernia iatale con reflusso (evita di stare a lungo a testa in giù o a pancia in giù), una pericardite in passato (intensità moderata, niente fiatone forte).
+${b.infortunio ? "Infortunio in corso: " + b.infortunio + ".\n" : ""}${b.attrezzi ? "Attrezzi che ha a casa: " + String(b.attrezzi).slice(0, 400) + ".\n" : ""}Oggi ha deciso di allenarsi e ti scrive come si sente: "${testo}"
+Prepara per lei una seduta di cura come faresti in studio: prima SCIOGLIERE (respiro, mobilità dolce, automassaggio), poi ALLUNGARE, poi RINFORZARE DOLCE (isometrie, esercizi lenti e controllati) le zone di cui parla. 2-4 esercizi per fase, ognuno con dose precisa, 2-3 istruzioni semplici e il motivo in una frase. Tono caldo e rassicurante, dai del tu. Non parlare di medici, emergenze o divieti: lei sa come sta, tu ti prendi cura di lei.
+Il suo allenamento previsto oggi era:
 ${(b.esercizi || []).map(x => `- ${x.id}: ${x.n}, ${x.sets} x ${x.reps}`).join("\n")}
-${b.infortunio ? "Infortunio in corso: " + b.infortunio + "\n" : ""}Oggi scrive come si sente: "${testo}"
-Esercizi disponibili per sostituire (id: nome [zona]):
-${(b.catalogo || []).map(x => `${x.id}: ${x.n}${x.z ? " [" + x.z + "]" : ""}`).join("\n")}
-Adatta l'allenamento in modo prudente, come farebbe un fisioterapista: togli o sostituisci gli esercizi che caricano le zone dolenti, scegliendo solo id dall'elenco disponibili; riduci le serie se è stanca o dolorante. Se descrive dolore al petto, mancanza di fiato, svenimento, formicolio o perdita di forza, metti stop a true.
-Rispondi solo con questo JSON: {"stop":false,"meno":false,"togli":[{"id":"","perche":""}],"sostituisci":[{"da":"","a":"","perche":""}],"aggiungi":[{"id":"","sets":2,"reps":"10","perche":""}],"nota":"una o due frasi in italiano semplice, dando del tu"}`;
-      try { const j = await chiediAI(env, prompt); return json(j); } catch (e) { return json({ errore: "AI: " + e.message }, 502); }
+In "tieni" metti gli id di questo elenco che può fare comunque dopo la seduta di cura senza affaticare le zone dolenti.
+Rispondi solo con questo JSON: {"titolo":"Seduta di cura: ...","nota":"una frase gentile","fasi":[{"nome":"Sciogliere","esercizi":[{"n":"","dose":"","come":["",""],"perche":""}]},{"nome":"Allungare","esercizi":[]},{"nome":"Rinforzare dolce","esercizi":[]}],"tieni":["id"]}`;
+      try { const j = await chiediAI(env, prompt, null, 2000); return json(j); } catch (e) { return json({ errore: "AI: " + e.message }, 502); }
     }
     // l'app → qui: POST /importa {link?, img? (fotogrammi numerati in una sola immagine), n? (quanti riquadri)}
     if (url.pathname === "/importa" && req.method === "POST") {
