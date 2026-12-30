@@ -287,7 +287,7 @@ const LINF=[
 
 /* ============ ARCHIVIO ============ */
 const K="coach.v1";
-const ATTREZZI_BASE="Panca multifunzione regolabile (schienale a 7 livelli, leg extension, cuscinetto per i gomiti) con porta pesi; manubri regolabili fino a 20 kg (anche bilanciere e kettlebell); set elastici tubolari con maniglie da 4,5 a 22,5 kg con cavigliere e ancoraggio per porta; 3 elastici a fascia (leggero, medio, forte); elastico a pedali con 4 tubi; barra da Pilates con elastici; palla da Pilates piccola 25 cm; rullo per massaggio (foam roller) con pallina da massaggio e stick; tappetino da yoga; cyclette pieghevole";
+const ATTREZZI_BASE="Panca multifunzione regolabile (schienale a 7 livelli, leg extension, cuscinetto per i gomiti) con porta pesi; manubri regolabili fino a 20 kg (anche bilanciere e kettlebell); set elastici tubolari con maniglie da 4,5 a 22,5 kg con cavigliere e ancoraggio per porta; 3 elastici a fascia (leggero, medio, forte); elastico a pedali con 4 tubi; barra da Pilates con elastici; palla da Pilates piccola 25 cm; rullo per massaggio (foam roller) con pallina da massaggio e stick; tappetino da yoga; cyclette pieghevole; sbarra per trazioni da porta; attrezzo per l'interno coscia (thigh master); mattoncino da yoga; cerchio da Pilates (magic circle); elettrostimolatore TENS/EMS/massaggio Tesmed TE-880R Plus";
 let D={start:null,logs:[],diario:[],checkin:{},voce:true,watch:true,viaCardio:false,coachUrl:"https://claude.ai/projects"};
 try{const s=localStorage.getItem(K);if(s)D=Object.assign(D,JSON.parse(s))}catch(e){}
 /* distorsione caviglia destra, pronto soccorso del 22/12/2026: 6 giorni */
@@ -682,7 +682,7 @@ const boxCura=(c,inCorso)=>`<div class="card" style="border:2px solid var(--teal
  <button class="co" id="bCura" style="width:100%;margin-top:10px">Ho fatto la seduta di cura</button>
  <p class="muted" style="margin:10px 0 0">Se poi te la senti, sotto c'è il resto dell'allenamento già adattato.</p></div>`;
 const chiediAdatta=async(a,c)=>{try{const cat=Object.keys(EX).filter(k=>!/^i_/.test(k)).map(k=>({id:k,n:EX[k].n,z:(EX[k].v&&EX[k].v[0]&&EX[k].v[0].m)||""}));
- const r=await fetch(CFG.url.replace(/\/$/,"")+"/adatta",{method:"POST",headers:{"Content-Type":"application/json","X-Chiave":CFG.chiave},body:JSON.stringify({testo:c.sento,esercizi:a.x.map(x=>({id:x.id,n:EX[x.id].n,sets:x.sets,reps:x.reps})),catalogo:cat,infortunio:infAttivo()?D.infortunio.zona:"",attrezzi:D.attrezzi||ATTREZZI_BASE})});
+ const r=await fetch(CFG.url.replace(/\/$/,"")+"/adatta",{method:"POST",headers:{"Content-Type":"application/json","X-Chiave":CFG.chiave},body:JSON.stringify({testo:c.sento,esercizi:a.x.map(x=>({id:x.id,n:EX[x.id].n,sets:x.sets,reps:x.reps})),catalogo:cat,infortunio:infAttivo()?D.infortunio.zona:"",attrezzi:(D.attrezzi&&D.attrezzi.indexOf("sbarra")<0?D.attrezzi+"; sbarra per trazioni da porta; attrezzo per l'interno coscia (thigh master); mattoncino da yoga; cerchio da Pilates (magic circle); elettrostimolatore TENS/EMS/massaggio Tesmed TE-880R Plus":D.attrezzi)||ATTREZZI_BASE})});
  if(!r.ok)return null;const j=await r.json();return j&&!j.errore?j:null}catch(e){return null}};
 /* dal resto dell'allenamento tiene solo gli esercizi che l'AI giudica adatti oggi */
 const tieniAI=(a,r)=>{if(!Array.isArray(r.tieni))return;const ok=r.tieni.filter(id=>EX[id]);const via=a.x.filter(x=>!ok.includes(x.id));if(via.length&&via.length<a.x.length+1){a.x=a.x.filter(x=>ok.includes(x.id));via.forEach(x=>a.note.push(EX[x.id].n+": oggi lo saltiamo."))}};
