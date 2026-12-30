@@ -109,9 +109,12 @@ export default {
       return new Response(r.body, { status: r.status, headers: h });
     }
     const chiave = req.headers.get("X-Chiave") || url.searchParams.get("chiave") || "";
-    if (!env.CHIAVE || !chiave) return new Response("accesso negato", { status: 401, headers: cors });
+    if (!env.CHIAVE) return new Response("accesso negato", { status: 401, headers: cors });
     const utenti = await leggiUtenti(env);
-    let io = null; if (uguali(chiave, env.CHIAVE)) io = { id: "", nome: "Elisa", admin: true }; else { const u = utenti.find(x => uguali(chiave, x.parola)); if (u) io = { id: u.id, nome: u.nome, admin: false } }
+    let io = null;
+    if (chiave) { if (uguali(chiave, env.CHIAVE) || (env.PAROLA && uguali(chiave, env.PAROLA))) io = { id: "", nome: "Elisa", admin: true }; else { const u = utenti.find(x => uguali(chiave, x.parola)); if (u) io = { id: u.id, nome: u.nome, admin: false } } }
+    /* dall'app aperta nel telefono basta il biscotto dell'accesso, senza chiave */
+    if (!io) { const cid = await valido(req, env); if (cid === "") io = { id: "", nome: "Elisa", admin: true }; else if (cid) { const u = utenti.find(x => x.id === cid); if (u) io = { id: u.id, nome: u.nome, admin: false } } }
     if (!io) return new Response("accesso negato", { status: 401, headers: cors });
     /* Elisa può guardare i dati di un familiare con ?u=id */
     let uid = io.id; const chiesto = url.searchParams.get("u"); if (io.admin && chiesto && utenti.some(x => x.id === chiesto)) uid = chiesto;

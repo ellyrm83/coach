@@ -623,13 +623,13 @@ VIEWS.sedutaFam=st=>{head("Allenamento di oggi");const t=oggi(),c=D.checkin[t]||
 
 /* ---------- FAMIGLIA: la vista di Elisa ---------- */
 VIEWS.famiglia=(st,chi)=>{head("Famiglia");if(fam())return vai("home");
- const base=(CFG.url||location.origin).replace(/\/$/,"");
+ const base=location.origin;
  app.innerHTML=`<div class="card"><p class="muted">Ognuno usa il Coach dal suo telefono con la sua parola d'accesso e vede solo i suoi dati. Tu puoi vedere anche i loro.</p><div id="famLista" class="muted">Carico…</div>
  <label style="margin-top:12px">Aggiungi una persona</label><div class="row"><input id="famNome" placeholder="Nome, per esempio Adriano"><button id="bFamAdd" style="flex:0 0 auto">Aggiungi</button></div></div><div id="famDett"></div>`;
- const H={"X-Chiave":CFG.chiave,"Content-Type":"application/json"};
- const lista=async()=>{if(!CFG.chiave){$("famLista").innerHTML=`Manca la chiave segreta del servizio. Vai in <b>Impostazioni → Dati di Apple Salute</b>, scrivi la chiave e tocca <b>Salva e prova</b>.`;return}
+ const H=CFG.chiave?{"X-Chiave":CFG.chiave,"Content-Type":"application/json"}:{"Content-Type":"application/json"};
+ const lista=async()=>{
   let r;try{r=await fetch((base||location.origin)+"/utenti",{headers:H})}catch(e){$("famLista").textContent="Non riesco a collegarmi al servizio: controlla la connessione.";return}
-  if(r.status===401){$("famLista").innerHTML=`Il servizio non riconosce la chiave salvata in questo telefono. Vai in <b>Impostazioni → Dati di Apple Salute</b>, scrivi la chiave segreta (quella messa in Health Auto Export) e tocca <b>Salva e prova</b>.`;return}
+  if(r.status===401){$("famLista").innerHTML=`Il servizio non ti riconosce. Esci e rientra con la tua parola d'accesso: <a href="/esci">esci</a>.`;return}
   if(r.status===403){$("famLista").textContent="Solo l'account di Elisa può gestire la famiglia.";return}
   if(!r.ok){$("famLista").textContent="Il servizio ha risposto con un errore ("+r.status+"). Riprova tra un minuto.";return}
   try{const u=await r.json();
