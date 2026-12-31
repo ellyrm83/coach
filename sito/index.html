@@ -879,7 +879,7 @@ VIEWS.allunga=(st,quale)=>{head("Allungamento");if(guidaAll){clearInterval(guida
  const R=ALLUNGA[quale],passi=[];R.x.forEach(x=>{if(x.lati){passi.push({...x,lato:"lato destro"});passi.push({...x,lato:"lato sinistro"})}else passi.push(x)});
  let i=0,rest=passi[0].sec,pausa=true;
  const disegna=()=>{const p=passi[i];app.innerHTML=`<div class="card" style="text-align:center"><div class="muted">${i+1} di ${passi.length} · ${esc(R.t)}</div>
-  <h2 style="margin:8px 0 2px">${esc(p.n)}</h2>${p.lato?`<div class="pill">${p.lato}</div>`:""}<div class="muted" style="margin-top:4px">${esc(p.zona)}</div>
+  ${figuraDi(p.n)?`<img src="${figuraDi(p.n)}" alt="" style="width:100%;max-height:260px;object-fit:contain;margin-top:6px">`:""}<h2 style="margin:8px 0 2px">${esc(p.n)}</h2>${p.lato?`<div class="pill">${p.lato}</div>`:""}<div class="muted" style="margin-top:4px">${esc(p.zona)}</div>
   <div id="alT" style="font-size:64px;font-weight:800;color:var(--teal);margin:14px 0">${rest}</div><p>${esc(p.come)}</p>
   <div class="row" style="margin-top:12px"><button class="sec" id="alPrev" style="flex:0 0 auto">‹</button><button class="co" id="alGo">${pausa?"▶ Via":"⏸ Pausa"}</button><button class="sec" id="alNext" style="flex:0 0 auto">›</button></div></div>
   <div class="card"><b>Le posizioni</b><ol class="cl">${passi.map((x,j)=>`<li style="${j===i?"font-weight:700;color:var(--teal)":j<i?"opacity:.5":""}">${esc(x.n)}${x.lato?" · "+x.lato:""} · ${x.sec}"</li>`).join("")}</ol></div>`;
@@ -981,6 +981,16 @@ VIEWS.checkin=st=>{
 };
 
 
+
+/* figure ritagliate dalle tavole illustrate (img/t/) per gli esercizi di Lato B, Allungamento e seduta di cura */
+const FIGURE=[[/Pulse nel ponte|^Ponte( a terra| con elastico| con espirazione| glutei)?\b/,"ponte-elastico"],[/^Hip thrust con le spalle/,"hip-thrust"],[/^Stacco rumeno con manubri/,"stacco-rumeno"],[/Frog pump/,"frog-pump"],
+ [/Idrante/,"idrante"],[/Calcio indietro/,"calcio-indietro"],[/Squat sumo/,"squat-sumo"],[/Camminata laterale con elastico/,"monster-walk"],[/Affondo indietro/,"affondo-indietro"],[/Abduzione da seduta/,"abduzione-seduta"],
+ [/Hip thrust su una gamba/,"hip-thrust-1gamba"],[/Kickback/,"kickback-porta"],[/Stacco rumeno su una gamba/,"stacco-1gamba"],[/Abduzione in piedi/,"abduzione-in-piedi"],[/Flessioni/,"flessioni-ginocchia"],[/[Pp]iriforme|figura 4/,"piriforme"],
+ [/Quadricipite in piedi/,"quadricipite-in-piedi"],[/Gambe al muro/,"gambe-al-muro"],[/Gatto-cammello/,"gatto-cammello"],[/[Pp]osizione del bambino/,"bambino-laterale"],[/Apertura del libro/,"apertura-libro"],[/Dorsali/,"dorsali-sbarra"],
+ [/Spalla dietro|Allungamento posteriore della spalla/,"spalla-dietro"],[/Posteriore coscia in piedi/,"posteriore-in-piedi"],[/affondo laterale/i,"affondo-laterale"],[/Glutei da sedut/,"glutei-seduta"],[/Chin tuck/,"chin-tuck"],[/Scapole indietro/,"scapole-indietro"],
+ [/Pendolo/,"pendolo"],[/Cerchi con le spalle|Spalle su e lascia/,"cerchi-spalle"],[/Rotazione esterna/,"rotazione-esterna"],[/Isometria al muro/,"isometria-muro"],[/Scivolamento delle braccia/,"scivolamento-muro"],[/pallina|Automassaggio del trapezio/,"pallina-trapezio"],
+ [/Isometria del collo/,"isometria-collo"],[/Bird dog/,"bird-dog"],[/Dead bug/,"dead-bug"],[/Tergicristallo|Torsione da sdraiat/,"tergicristallo"],[/Alfabeto/,"alfabeto-piede"],[/asciugamano con le dita/,"asciugamano-dita"]];
+const figuraDi=n=>{n=String(n||"");for(const [re,f] of FIGURE)if(re.test(n))return"img/t/"+f+".jpg";return null};
 /* ---------- SEDUTA DI CURA (testo libero del check-in) ----------
    Stile fisioterapia/osteopatia: prima sciogliere, poi allungare, poi rinforzare dolce. */
 let adattaInCorso=false;
@@ -1067,7 +1077,7 @@ const figEs=e=>{const k=schedaDi(e);if(!k)return"";const kk=k.t==="k"?CASA.find(
  <button class="sec" ${kk?`data-casa="${k.id}"`:k.t==="m"?`data-m="${k.id}" data-mv="${k.v}"`:`data-ex="${k.id}" data-v="${k.v}"`} style="width:100%;margin-top:6px">${kk&&kk.prog?"Apri con timer guidato":"Apri la scheda"}: ${esc(kk?kk.n:k.t==="m"?MAN.find(z=>z.id===k.id).n:EX[k.id].n)}</button>`};
 const boxCura=(c,inCorso)=>`<div class="card" style="border:2px solid var(--teal2)"><span class="pill">Su misura per te oggi</span><h2 style="margin:8px 0 4px">${esc(c.titolo||"Seduta di cura")}</h2>
  ${c.nota?`<p class="muted" style="margin:0 0 8px">${esc(c.nota)}</p>`:""}${inCorso?`<p class="muted" style="margin:0 0 8px">Il coach la sta personalizzando ancora meglio…</p>`:""}
- ${(c.fasi||[]).filter(f=>f.esercizi&&f.esercizi.length).map((f,i)=>`<h3 style="margin:14px 0 6px;color:var(--teal)">${i+1}. ${esc(f.nome)}</h3>${f.esercizi.map(e=>`<div class="ex curaEs" style="cursor:pointer"><b>${esc(e.n)}</b> <span class="muted">· ${esc(e.dose||"")}</span>
+ ${(c.fasi||[]).filter(f=>f.esercizi&&f.esercizi.length).map((f,i)=>`<h3 style="margin:14px 0 6px;color:var(--teal)">${i+1}. ${esc(f.nome)}</h3>${f.esercizi.map(e=>`<div class="ex curaEs" style="cursor:pointer">${figuraDi(e.n)?`<img src="${figuraDi(e.n)}" alt="" loading="lazy" style="width:100%;max-height:230px;object-fit:contain;background:#fff;border-radius:12px;margin-bottom:6px">`:""}<b>${esc(e.n)}</b> <span class="muted">· ${esc(e.dose||"")}</span>
   <ul class="cl" style="margin:4px 0">${(e.come||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>${e.perche?`<div class="muted" style="font-size:13px">${esc(e.perche)}</div>`:""}${figEs(e)}</div>`).join("")}`).join("")}
  <button class="co" id="bCura" style="width:100%;margin-top:10px">Ho fatto la seduta di cura</button>
  <p class="muted" style="margin:10px 0 0">Se poi te la senti, sotto c'è il resto dell'allenamento già adattato.</p></div>`;
