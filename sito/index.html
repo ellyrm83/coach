@@ -927,6 +927,42 @@ VIEWS.latob=(st,q)=>{head("Lato B");LATOB=LATOB||LATOB_F();const fatte=D.logs.fi
  const bc=$("bCura");if(bc)bc.onclick=()=>{D.logs.push({data:oggi(),tipo:"latob",titolo:W.t});save();bc.textContent="Fatto ✓";bc.disabled=true};
  app.querySelectorAll(".curaEs").forEach(el=>el.onclick=()=>el.classList.toggle("fatto"))};
 
+/* programma con barra Pilates ed elastici: la palestra a casa, tutto il corpo */
+let BARRA=null;const BARRA_F=()=>({
+ A:{t:"Barra ed elastico · A — Gambe e glutei",fasi:[
+  {nome:"Riscaldamento",esercizi:[E("Marcia sul posto e cerchi d'anca","2 minuti",["Marcia con le braccia che accompagnano.","Poi 10 cerchi d'anca per lato."],"Scalda anche e ginocchia.")]},
+  {nome:"Parte centrale",esercizi:[E("Leg press sdraiata con elastico","3 x 12",["Sdraiata, elastico lungo sotto le piante e barra tenuta sul petto con entrambe le mani.","Porta le ginocchia verso il petto, poi spingi i piedi in avanti contro l'elastico fino quasi a stendere le gambe.","Schiena e testa restano giù, pancia piatta."],"Quadricipiti e glutei come alla leg press, senza macchina."),
+   E("Affondo indietro con manubri","3 x 12 per gamba",["In piedi, manubri lungo i fianchi.","Fai un passo indietro e scendi con il ginocchio dietro verso terra.","Spingi con il tallone davanti per tornare su."],"Glutei e cosce, una gamba alla volta."),
+   E("Leg extension seduta con elastico","3 x 12 per gamba",["Seduta sulla sedia con un cuscino sotto le ginocchia, elastico a fascia intorno alle caviglie.","Stendi una gamba contro l'elastico, tieni 1 secondo, torna piano."],"Quadricipite, protegge il ginocchio."),
+   E("Leg curl alla sedia con elastico","3 x 12 per gamba",["In piedi davanti alla sedia, mani sullo schienale, elastico intorno alla gamba della sedia e alla caviglia.","Porta il tallone verso il gluteo, torna piano."],"Dietro della coscia."),
+   E("Polpacci da seduta con elastico","3 x 15",["Seduta, elastico sulle ginocchia tenuto sotto i piedi, o la barra appoggiata sulle cosce.","Sali sulle punte spingendo contro l'elastico, scendi piano."],"Polpacci: aiutano anche la circolazione delle gambe.")]},
+  {nome:"Defaticamento",esercizi:[E("Posteriore coscia con la fascia","30 secondi per gamba",["Sdraiata, fascia sotto il piede, gamba verso l'alto finché senti tirare."],"Scioglie il dietro della coscia."),E("Affondo basso per i flessori dell'anca","30 secondi per lato",["Un ginocchio a terra, bacino in avanti piano."],"Apre davanti all'anca.")]}]},
+ B:{t:"Barra ed elastico · B — Petto, schiena e braccia",fasi:[
+  {nome:"Riscaldamento",esercizi:[E("Cerchi con le spalle e apertura braccia","2 minuti",["10 cerchi indietro con le spalle.","Poi apri e chiudi le braccia davanti al petto."],"Scalda spalle e petto.")]},
+  {nome:"Parte centrale",esercizi:[E("Chest press seduta con barra ed elastico","3 x 12",["Seduta con la schiena appoggiata allo schienale, elastico dietro la sedia agganciato alla barra.","Spingi la barra in avanti all'altezza del petto, torna piano."],"Petto e tricipiti, senza panca."),
+   E("Floor press con elastico","3 x 12",["Sdraiata, elastico sotto la schiena all'altezza delle scapole, un capo per mano o sulla barra.","Spingi le braccia verso il soffitto, scendi finché i gomiti sfiorano terra."],"Petto, con la schiena protetta dal pavimento."),
+   E("Aperture (fly) con elastico","3 x 12",["Sdraiata, elastico sotto la schiena, braccia in alto con i gomiti appena piegati.","Apri le braccia di lato, richiudi sopra il petto."],"Petto, lavoro di apertura."),
+   E("Rematore alla porta con elastico","3 x 12",["Elastico fissato alla porta (ancoraggio) all'altezza del petto.","Tira i gomiti indietro stringendo le scapole, torna piano."],"Schiena e postura: apre le spalle."),
+   E("Curl con barra ed elastico","3 x 12",["In piedi sull'elastico, barra in mano con i palmi in alto.","Piega i gomiti portando la barra alle spalle, gomiti fermi sui fianchi."],"Bicipiti."),
+   E("Flessioni con le maniglie sulle ginocchia","3 x 8",["Ginocchia a terra, mani sulle maniglie (o a terra) sotto le spalle.","Scendi col petto tenendo la pancia piatta, risali espirando."],"Petto e braccia, la versione facilitata.")]},
+  {nome:"Defaticamento",esercizi:[E("Pettorali alla porta","30 secondi",["Avambracci sugli stipiti, un passo avanti finché il petto si apre."],"Apre il petto."),E("Posizione del bambino","45 secondi",["Seduta sui talloni, braccia avanti, respira."],"Scarica la schiena.")]}]},
+ C:{t:"Barra ed elastico · C — Tutto il corpo",fasi:[
+  {nome:"Riscaldamento",esercizi:[E("Marcia e cerchi con le braccia","2 minuti",["Marcia sul posto muovendo le braccia in cerchio."],"Scalda tutto il corpo.")]},
+  {nome:"Parte centrale",esercizi:[E("Squat con barra ed elastico","3 x 12",["In piedi sull'elastico, barra appoggiata sulle spalle davanti.","Scendi come per sederti, petto alto, risali spingendo coi talloni."],"Gambe e glutei."),
+   E("Stacco rumeno con barra ed elastico","3 x 12",["In piedi sull'elastico, barra davanti alle cosce.","Porta il bacino indietro con la schiena dritta, risali stringendo i glutei."],"Dietro della coscia e glutei."),
+   E("Distensioni sopra la testa con barra","3 x 10",["In piedi sull'elastico, barra alle spalle.","Spingi la barra sopra la testa senza inarcare la schiena, pancia piatta."],"Spalle."),
+   E("Dead bug con elastico","3 x 8 per lato",["Sdraiata, elastico agganciato in alto dietro la testa, braccia tese verso il soffitto.","Allunga una gamba e il braccio opposto, zona lombare sempre appoggiata."],"Addome profondo, sicuro per la diastasi: al posto dei sit-up.")]},
+  {nome:"Defaticamento",esercizi:[E("Gatto-cammello","8 volte",["A quattro zampe, inarca e arrotonda la schiena piano con il respiro."],"Scioglie la schiena."),E("Farfalla seduta","45 secondi",["Piante dei piedi unite, ginocchia aperte, schiena dritta."],"Apre l'interno coscia.")]}]}});
+VIEWS.barra=(st,q)=>{head("Barra ed elastico");BARRA=BARRA||BARRA_F();const fatte=D.logs.filter(l=>l.tipo==="barra"),prossima=["A","B","C"][fatte.length%3],qq=BARRA[q]?q:null;
+ if(!qq){const sett=fatte.filter(l=>l.data>=giornoPrima(oggi(),6)).length;
+  app.innerHTML=`<div class="card"><h3>La palestra a casa</h3><p class="muted">Con la barra Pilates e gli elastici fai gli esercizi delle macchine: leg press, chest press, rematore. <b>2-3 volte a settimana</b>, ruotando A, B e C; quando 12 ripetizioni diventano facili passa all'elastico più duro. Niente sit-up: per la pancia c'è il dead bug.</p>
+  <div class="bar" style="margin-top:8px"><i style="width:${Math.min(100,sett/3*100)}%"></i></div><div class="muted">${sett} di 3 questa settimana</div></div>
+  ${["A","B","C"].map(k=>`<button class="card" data-br="${k}" style="display:block;width:100%;text-align:left;color:var(--ink);background:#fff;font-weight:400;${k===prossima?"border:2px solid var(--teal)":""}"><b>${esc(BARRA[k].t)}</b>${k===prossima?` <span class="pill">tocca a questa</span>`:""}<div class="muted">${BARRA[k].fasi.map(f=>f.esercizi.length).reduce((a,b)=>a+b,0)} esercizi · circa 30 minuti</div></button>`).join("")}`;
+  app.querySelectorAll("[data-br]").forEach(b=>b.onclick=()=>VIEWS.barra(st,b.dataset.br));return}
+ const W=BARRA[qq];app.innerHTML=boxCura({titolo:W.t,nota:"Espira sullo sforzo e tieni la pancia piatta. Recupero 60 secondi tra le serie.",fasi:W.fasi},false).replace("Su misura per te oggi","Barra ed elastico").replace("Ho fatto la seduta di cura","Seduta fatta").replace("Se poi te la senti, sotto c'è il resto dell'allenamento già adattato.","")+`<button class="sec" data-go="barra" style="width:100%">Torna al programma</button>`;
+ const bc=$("bCura");if(bc)bc.onclick=()=>{D.logs.push({data:oggi(),tipo:"barra",titolo:W.t});save();bc.textContent="Fatto ✓";bc.disabled=true};
+ app.querySelectorAll(".curaEs").forEach(el=>el.onclick=()=>el.classList.toggle("fatto"))};
+
 /* ---------- HOME ---------- */
 const hookInf=()=>{const b=$("bGuarita");if(b)b.onclick=()=>{D.infortunio=null;save();vai("home")}};
 VIEWS.home=st=>{if(fam())return VIEWS.homeFam(st);setTimeout(()=>{if(infAttivo()&&!$("bGuarita")){app.insertAdjacentHTML("afterbegin",bannerInf());hookInf()}},0);
@@ -959,7 +995,7 @@ VIEWS.home=st=>{if(fam())return VIEWS.homeFam(st);setTimeout(()=>{if(infAttivo()
   <div class="bar" style="margin-top:8px"><i style="width:${Math.min(100,st.minCardio/1.5)}%"></i></div>
   <button class="ghost" id="bLeggi" style="padding-left:0">Aggiorna da Apple Salute ›</button></div>
  <div class="tiles">
-  ${[["checkin","run","Allenamento","Il giorno di oggi, guidato"],["collo","neck","Collo e trapezio","Ogni giorno, 10 minuti"],["cardio","heart","Cardio da zero","Timer e intervalli"],["linfatico","leg","Gambe leggere","Automassaggio guidato"],["tecnica","cam","Controllo tecnica","Con la fotocamera"],["diario","book","Diario","Peso, misure, sintomi"],["manuale","dumb","Manuale","49 schede illustrate"],["importa","plus","Importa","Da reel e video"],["gambe","drop","Gambe leggere","Circolazione e drenaggio"],["latob","leg","Lato B","Glutei sodi e proporzionati"],["allunga","leg","Allungamento","Per sciogliere i muscoli"],["esercizi","list","Il mio programma","Le schede di oggi"],["chat","chat","Parla col coach","Chat nell'app"],["coach","chat","Coach in Claude","Apre Claude"],["profilo","book","Il mio profilo","Misure e obiettivi"],["famiglia","heart","Famiglia","Adriano, Fabio…"],["impost","gear","Impostazioni","Voce, backup"]].map(([g,i,b,sp],k)=>`<button class="tile${g==="coach"?" hi":""}" data-go="${g}"><span class="ic">${IC[i]}</span><div><b>${b}</b><br><span>${sp}</span></div></button>`).join("")}
+  ${[["checkin","run","Allenamento","Il giorno di oggi, guidato"],["collo","neck","Collo e trapezio","Ogni giorno, 10 minuti"],["cardio","heart","Cardio da zero","Timer e intervalli"],["linfatico","leg","Gambe leggere","Automassaggio guidato"],["tecnica","cam","Controllo tecnica","Con la fotocamera"],["diario","book","Diario","Peso, misure, sintomi"],["manuale","dumb","Manuale","49 schede illustrate"],["importa","plus","Importa","Da reel e video"],["gambe","drop","Gambe leggere","Sgonfiarsi: acqua, verdure, drenaggio"],["latob","leg","Lato B","Glutei sodi e proporzionati"],["barra","dumb","Barra ed elastico","La palestra a casa"],["allunga","leg","Allungamento","Per sciogliere i muscoli"],["esercizi","list","Il mio programma","Le schede di oggi"],["chat","chat","Parla col coach","Chat nell'app"],["coach","chat","Coach in Claude","Apre Claude"],["profilo","book","Il mio profilo","Misure e obiettivi"],["famiglia","heart","Famiglia","Adriano, Fabio…"],["impost","gear","Impostazioni","Voce, backup"]].map(([g,i,b,sp],k)=>`<button class="tile${g==="coach"?" hi":""}" data-go="${g}"><span class="ic">${IC[i]}</span><div><b>${b}</b><br><span>${sp}</span></div></button>`).join("")}
  </div>`;
  const aggiornaHAE=()=>{location.href="shortcuts://run-shortcut?name="+encodeURIComponent("Aggiorna Coach")};
  $("bLeggi").onclick=aggiornaHAE;const bh=$("bHAE");if(bh)bh.onclick=aggiornaHAE;
@@ -1261,10 +1297,25 @@ const settAnno=()=>Math.floor((giornoAnno()+new Date(new Date().getFullYear(),0,
 const routineOggi=()=>{const m=D.gambeModo||"settimana";return m==="giorno"?giornoAnno()%7:settAnno()%7};
 const fattoOggi=t=>D.logs.some(l=>l.data===oggi()&&l.tipo===t);
 const respiriSett=()=>{const g=new Date();const lun=new Date(g);lun.setDate(g.getDate()-((g.getDay()+6)%7));const da=lun.toISOString().slice(0,10);return D.logs.filter(l=>l.tipo==="g-respiro"&&l.data>=da).length};
+/* sgonfiarsi ogni giorno: acqua, verdure, spazzolatura a secco (le abitudini contro ritenzione e gonfiore) */
+const VERDURE=[["broccoli","🥦 Broccoli"],["zucchine","🥒 Zucchine"],["spinaci","🥬 Spinaci"],["peperoni","🫑 Peperoni"],["cetrioli","🥒 Cetrioli"],["melanzane","🍆 Melanzane"],["finocchi","🌿 Finocchi"],["asparagi","🌱 Asparagi"]];
+const sgOggi=()=>{D.sgonfia=D.sgonfia||{};const t=oggi();Object.keys(D.sgonfia).forEach(k=>{if(k<giornoPrima(t,30))delete D.sgonfia[k]});return D.sgonfia[t]||(D.sgonfia[t]={acqua:0,verd:[],spazz:false})};
+const boxSgonfia=()=>{const g=sgOggi(),bic=8;return`<div class="card" id="sgBox"><h3>Sgonfiati ogni giorno</h3><p class="muted">Piccole abitudini che insieme aiutano pancia e gambe: conta la costanza, non una sola cosa.</p>
+ <div style="margin-top:10px"><b>💧 Acqua</b> <span class="muted">${g.acqua} di ${bic} bicchieri (2 litri)</span></div>
+ <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px">${Array.from({length:bic},(_,i)=>`<button class="chip ${i<g.acqua?"on":""}" data-sga="${i+1}" aria-label="Bicchiere ${i+1}" style="min-width:40px">💧</button>`).join("")}</div>
+ <div style="margin-top:12px"><b>🥦 Verdure di oggi</b> <span class="muted">${g.verd.length} su 8 · almeno 2 a pasto</span></div>
+ <div class="chips" style="flex-wrap:wrap;margin-top:6px">${VERDURE.map(([k,n])=>`<button class="chip ${g.verd.includes(k)?"on":""}" data-sgv="${k}">${n}</button>`).join("")}</div>
+ <div class="ex" style="margin-top:12px"><div class="row"><span class="dot ${g.spazz?"on":""}" style="width:40px;height:40px;flex:0 0 40px;display:grid;place-items:center">${g.spazz?"✓":""}</span><div style="flex:1"><b>Spazzolatura a secco</b><div class="muted">3 minuti prima della doccia</div></div><button class="sec" id="sgS" style="flex:0 0 auto">${g.spazz?"Fatta":"Fatta oggi"}</button></div>
+ <details style="margin-top:8px"><summary class="muted">Come si fa</summary><ol class="steps"><li>Pelle asciutta, spazzola a setole naturali morbide.</li><li>Parti dai piedi e sali verso l'inguine con passate lunghe e leggere, sempre verso il cuore.</li><li>Poi glutei e pancia con piccoli cerchi in senso orario.</li><li>Braccia dalle mani verso le ascelle.</li><li>Leggera, la pelle deve solo arrossarsi appena. Salta le zone irritate o con vene in vista.</li></ol></details></div>
+ <p class="muted" style="margin-top:10px">Esercizi per il microcircolo: qui sotto, la routine del giorno.</p></div>`};
+const legaSgonfia=()=>{const rif=()=>{const b=$("sgBox");if(b){b.outerHTML=boxSgonfia();legaSgonfia()}};
+ app.querySelectorAll("[data-sga]").forEach(b=>b.onclick=()=>{const g=sgOggi(),n=+b.dataset.sga;g.acqua=g.acqua===n?n-1:n;save();rif()});
+ app.querySelectorAll("[data-sgv]").forEach(b=>b.onclick=()=>{const g=sgOggi(),k=b.dataset.sgv;g.verd=g.verd.includes(k)?g.verd.filter(x=>x!==k):g.verd.concat(k);save();rif()});
+ const sb=$("sgS");if(sb)sb.onclick=()=>{const g=sgOggi();g.spazz=!g.spazz;save();rif()}};
 VIEWS.gambe=()=>{head("Gambe leggere");
  const k=routineOggi(),r=GAMBE_DEA[k],m=D.gambeModo||"settimana",rs=respiriSett();
  const voce=(t,tit,sot,btn)=>`<div class="ex"><div class="row"><span class="dot ${fattoOggi(t)?"on":""}" style="width:40px;height:40px;font-size:18px;flex:0 0 40px;display:grid;place-items:center">${fattoOggi(t)?"✓":""}</span><div><b>${tit}</b><div class="muted">${sot}</div></div>${btn}</div></div>`;
- app.innerHTML=`<div class="card"><h3>Oggi</h3>
+ app.innerHTML=boxSgonfia()+`<div class="card"><h3>Oggi</h3>
   ${voce("g-attiva","Attivazione del mattino","8 min · facoltativa ma consigliata",`<button class="sec" data-gx="attiva" style="flex:0 0 auto">Inizia</button>`)}
   ${voce("g-routine","Routine del giorno: "+esc(r.n),r.min+" min · il cuore del percorso",`<button class="co" data-gx="routine" style="flex:0 0 auto">Inizia</button>`)}
   ${voce("g-respiro","Respiro",rs+" di 5 questa settimana · quando ti senti bloccata o gonfia",`<button class="sec" data-gx="respiro" style="flex:0 0 auto">Scegli</button>`)}
@@ -1280,6 +1331,7 @@ VIEWS.gambe=()=>{head("Gambe leggere");
  <div class="card"><h3>Settimana tipo</h3><ul style="margin:6px 0 0;padding-left:20px"><li><b>Ogni giorno:</b> attivazione (facoltativa) e routine da 10 minuti.</li><li><b>5 volte a settimana:</b> un respiro, in base a come ti senti.</li><li><b>La sera, quando puoi:</b> il rituale gambe leggere.</li></ul></div>
  <div class="alert">Tutto si fa da sdraiata o seduta: va bene anche con la caviglia a riposo. Quando la caviglia sta bene, aggiungi le camminate.</div>
  <div class="alert stop">Se si gonfiano tutte e due le gambe, o il gonfiore non passa con il riposo, dillo al medico: con il cuore e i farmaci che prendi va controllato.</div>`;
+ legaSgonfia();
  const gs=$("gVS");if(gs)gs.onclick=()=>{const v=$("gVL").value.trim();if(/^https:\/\//.test(v)){D.gambeLink=v;save();VIEWS.gambe()}};
  const gf=$("gVF");if(gf)gf.onclick=()=>{D.logs.push({data:oggi(),tipo:"g-routine",video:true});save();parla("Routine fatta. Brava.");VIEWS.gambe();scrollTo(0,0)};
  const gc=$("gVC");if(gc)gc.onclick=()=>{D.gambeLink="";save();VIEWS.gambe()};
