@@ -1447,7 +1447,7 @@ VIEWS.importa=()=>{head("Esercizi importati");const L=IMP(),RR=ROUT().filter(r=>
   vai("reel",ids.map(id=>{const e=IMP().find(x=>x.id===id),sec=/^\d+\s*s/i.test(e.reps||"")?parseInt(e.reps):0;return{id,v:0,sets:+e.sets||2,reps:e.reps||"10",sec:sec||undefined,rest:45}}),"importati")}};
 const alertTxt=t=>{const d=document.createElement("div");d.className="alert warn";d.textContent=t;app.prepend(d);setTimeout(()=>d.remove(),2500)};
 VIEWS.impScheda=(st,id)=>{const e=IMP().find(x=>x.id===id);if(!e)return vai("importa");head(e.n);const av=avvisiImp(e);
- app.innerHTML=`<div class="card"><div class="mov play" data-mov><img src="${impFoto(e,1)}" alt="Posizione iniziale"><img class="fin" src="${impFoto(e,2)}" alt="Posizione finale"><div class="movbar"><button type="button" data-pos="1">Inizio</button><button type="button" data-pos="2">Fine</button><button type="button" data-pos="play">▶︎</button></div></div>
+ app.innerHTML=`${e.vid?`<div class="card" id="iVc" hidden><h3 style="margin:0 0 8px">Il video che lo spiega</h3><video id="iVd" playsinline muted loop autoplay controls style="width:100%;max-height:60vh;border-radius:14px;background:#000"></video></div>`:""}<div class="card"><div class="mov play" data-mov><img src="${impFoto(e,1)}" alt="Posizione iniziale"><img class="fin" src="${impFoto(e,2)}" alt="Posizione finale"><div class="movbar"><button type="button" data-pos="1">Inizio</button><button type="button" data-pos="2">Fine</button><button type="button" data-pos="play">▶︎</button></div></div>
   <div class="row" style="margin-top:10px;flex-wrap:wrap"><span class="pill" style="flex:0 0 auto">${esc(e.g||"Importato")}</span><span class="pill" style="flex:0 0 auto">${e.sets||2} x ${esc(e.reps||"10")}</span></div>
   ${e.m?`<p class="muted">${esc(e.m)}</p>`:""}</div>
  ${av.map(t=>`<div class="alert warn">${esc(t)}</div>`).join("")}
@@ -1456,9 +1456,17 @@ VIEWS.impScheda=(st,id)=>{const e=IMP().find(x=>x.id===id);if(!e)return vai("imp
  <button class="co" id="iPlay" style="width:100%;margin-bottom:10px">▶︎ Fallo in modalità video</button>
  <div class="row">${(D.importati||[]).some(x=>x.id===id)?`<button class="sec" id="iEd">Modifica</button><button class="ghost" id="iDel">Elimina</button>`:""}</div>`;
  $("passi").onclick=ev=>{const li=ev.target.closest("li");if(li)li.classList.toggle("done")};
+ if(e.vid)vLeggi(e.vid).then(b=>{const vd=$("iVd");if(!b||!vd)return;vd.src=URL.createObjectURL(b);$("iVc").hidden=false;
+  const t0=+e.t0||0,t1=+e.t1||0;vd.onloadedmetadata=()=>{vd.currentTime=t0;vd.play().catch(()=>{})};
+  vd.ontimeupdate=()=>{if(t1&&vd.currentTime>=t1)vd.currentTime=t0}});
  $("iPlay").onclick=()=>{const sec=/^\d+\s*s/i.test(e.reps||"")?parseInt(e.reps):0;vai("reel",[{id,v:0,sets:+e.sets||2,reps:e.reps||"10",sec:sec||undefined,rest:45}],"importati")};
  const ed=$("iEd");if(ed)ed.onclick=()=>vai("impNuovo",null,id);
  const dl=$("iDel");if(dl)dl.onclick=()=>{if(!confirm("Elimino "+e.n+"?"))return;D.importati=(D.importati||[]).filter(x=>x.id!==id);delete EX[id];save();vai("importa")}};
+/* video degli esercizi importati: restano nel telefono (IndexedDB), uno per video anche se contiene più esercizi */
+const vdb=()=>new Promise((ok,ko)=>{try{const r=indexedDB.open("coach-video",1);r.onupgradeneeded=()=>r.result.createObjectStore("v");r.onsuccess=()=>ok(r.result);r.onerror=ko}catch(e){ko(e)}});
+const vSalva=(k,blob)=>vdb().then(db=>new Promise(ok=>{const t=db.transaction("v","readwrite");t.objectStore("v").put(blob,k);t.oncomplete=()=>ok(true);t.onerror=()=>ok(false)})).catch(()=>false);
+const vLeggi=k=>vdb().then(db=>new Promise(ok=>{const q=db.transaction("v").objectStore("v").get(k);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})).catch(()=>null);
+const vTempo=(d,n,k)=>Math.max(0,d*((Math.min(n,Math.max(1,+k||1))-1)/n));
 /* routine importata: più esercizi dallo stesso video, salvati insieme */
 const ROUT=()=>D.routine||(D.routine=[]);
 VIEWS.impRoutine=(st,R)=>{if(!R||!R.lista)return vai("importa");head("Routine importata");
@@ -1466,16 +1474,19 @@ VIEWS.impRoutine=(st,R)=>{if(!R||!R.lista)return vai("importa");head("Routine im
  app.innerHTML=`<div class="alert ok">Ho trovato <b>${R.lista.length} esercizi</b> in questo video. Togli la spunta a quelli che non vuoi e salva.</div>
  <div class="card"><label for="rT">Nome della routine</label><input id="rT" value="${esc(R.t||"Routine importata")}"></div>
  ${R.lista.map((e,k)=>{const av=avvisiImp(e);return`<div class="card"><div class="row" style="align-items:flex-start"><input type="checkbox" class="rsel" data-k="${k}" checked style="width:26px;height:26px;flex:0 0 26px" aria-label="Tieni ${esc(e.n)}">
-  ${foto(e,"inizio")?`<img class="mini" src="${foto(e,"inizio")}" alt="">`:""}<div style="flex:1"><b>${k+1}. ${esc(e.n)}</b><div class="muted">${e.sets||2} x ${esc(e.reps||"12")} · ${esc(e.g||"")}</div></div></div>
+  ${foto(e,"inizio")?`<img src="${foto(e,"inizio")}" alt="" style="width:84px;height:84px;flex:0 0 84px;object-fit:cover;border-radius:12px;background:#f4eff9">`:""}<div style="flex:1"><b>${k+1}. ${esc(e.n)}</b><div class="muted">${e.sets||2} x ${esc(e.reps||"12")} · ${esc(e.g||"")}</div></div></div>
   ${(e.s||[]).length?`<ol class="steps" style="margin-top:6px">${e.s.map(t=>`<li>${esc(t)}</li>`).join("")}</ol>`:""}
   ${av.map(t=>`<div class="alert warn" style="margin-top:6px">${esc(t)}</div>`).join("")}</div>`}).join("")}
  <button class="co" id="rOk" style="width:100%;min-height:56px">Salva la routine</button>
  <button class="ghost" data-go="importa" style="width:100%;margin-top:8px">Annulla</button>`;
  $("rOk").onclick=async()=>{const tieni=[...app.querySelectorAll(".rsel:checked")].map(c=>+c.dataset.k);if(!tieni.length){alertTxt("Tieni almeno un esercizio");return}
   $("rOk").disabled=true;$("rOk").textContent="Salvo…";const base=Date.now().toString(36),ids=[];
+  const vk=R.file?"v_"+base:"",haV=vk?await vSalva(vk,R.file):false,ord=R.lista.map(e=>+e.inizio||0);
   for(const k of tieni){const e=R.lista[k],id="i_"+base+"_"+k,a=foto(e,"inizio"),b=foto(e,"fine")||a;
    const f1=a?await piccola(a,360):"",f2=b?await piccola(b,360):f1;
-   D.importati=(D.importati||[]).concat([{id,n:e.n,g:e.g,link:R.link||"",reps:e.reps||"12",sets:+e.sets||2,s:e.s||[],m:e.m||"",e:e.e||[],f1,f2}]);ids.push(id)}
+   const x={id,n:e.n,g:e.g,link:R.link||"",reps:e.reps||"12",sets:+e.sets||2,s:e.s||[],m:e.m||"",e:e.e||[],f1,f2,fonte:"Da una routine"};
+   if(haV&&R.d){const prossimo=ord.filter(v=>v>(+e.inizio||0)).sort((a,b)=>a-b)[0];x.vid=vk;x.t0=vTempo(R.d,16,e.inizio);x.t1=prossimo?vTempo(R.d,16,prossimo):R.d}
+   D.importati=(D.importati||[]).concat([x]);ids.push(id)}
   ROUT().push({id:"r_"+base,t:$("rT").value.trim()||"Routine importata",ids,link:R.link||"",data:oggi()});save();regImp();vai("importa")}};
 /* fotogrammi dal video: 9 istanti, una griglia numerata da mandare all'AI */
 const fotogrammi=file=>new Promise((ok,ko)=>{const v=document.createElement("video");v.muted=true;v.playsInline=true;v.preload="auto";v.src=URL.createObjectURL(file);
@@ -1525,20 +1536,21 @@ VIEWS.impNuovo=(st,link,editId)=>{const old=(D.importati||[]).find(x=>x.id===edi
  const aV=$("aV");if(aV)aV.onchange=async()=>{const file=aV.files[0];if(!file)return;stato("🎬 Guardo il video e scelgo le posizioni…");
   try{const g=await fotogrammi(file);stato("✨ Riconosco l'esercizio…");
    const j=await chiamaImporta({img:g.griglia,n:16,link:$("aL").value.trim()||undefined});
-   if(j.lista&&j.lista.length>1){vai("impRoutine",{lista:j.lista,t:j.routine,link:$("aL").value.trim(),fr:g.fr});return}
+   if(j.lista&&j.lista.length>1){vai("impRoutine",{lista:j.lista,t:j.routine,link:$("aL").value.trim(),fr:g.fr,file,d:g.v.duration||0});return}
    const a=Math.min(16,Math.max(1,+j.es.inizio||1))-1,b=Math.min(16,Math.max(1,+j.es.fine||8))-1;
-   riempi(j.es,g.fr[a],g.fr[b===a?Math.min(15,a+4):b]);if($("aL").value)$("iL").value=$("aL").value;
+   riempi(j.es,g.fr[a],g.fr[b===a?Math.min(15,a+4):b]);f.vidFile=file;if($("aL").value)$("iL").value=$("aL").value;
    stato("Fatto! Controlla qui sotto e salva.","ok");parla("Esercizio importato: "+(j.es.n||""))}
   catch(e){stato(e.message,"warn")}};
  if(link&&!editId)setTimeout(()=>aGo&&aGo.click(),400);
  $("iF").onchange=async()=>{const file=$("iF").files[0];if(!file)return;const u=URL.createObjectURL(file);
   if(/^image/.test(file.type)){const d=await piccola(u);if(!f.f1||foto2%2===0){f.f1=d;$("iP1").src=d}else{f.f2=d;$("iP2").src=d}foto2++;return}
-  const v=$("iVid");v.src=u;$("iV").hidden=false;v.onloadedmetadata=()=>{v.currentTime=0};
+  f.vidFile=file;  const v=$("iVid");v.src=u;$("iV").hidden=false;v.onloadedmetadata=()=>{v.currentTime=0};
   $("iT").oninput=()=>{if(v.duration)v.currentTime=v.duration*$("iT").value/1000};
   const scatta=k=>{const c=document.createElement("canvas"),m=Math.min(1,520/Math.max(v.videoWidth,v.videoHeight));c.width=Math.round(v.videoWidth*m);c.height=Math.round(v.videoHeight*m);c.getContext("2d").drawImage(v,0,0,c.width,c.height);const d=c.toDataURL("image/jpeg",.78);f["f"+k]=d;$("iP"+k).src=d};
   $("iC1").onclick=()=>scatta(1);$("iC2").onclick=()=>scatta(2)};
- $("iOk").onclick=()=>{const n=$("iN").value.trim();if(!n){alertTxt("Scrivi il nome dell'esercizio");return}
+ $("iOk").onclick=async()=>{const n=$("iN").value.trim();if(!n){alertTxt("Scrivi il nome dell'esercizio");return}
   const e={id:editId||"i_"+Date.now().toString(36),n,g:$("iG").value,link:$("iL").value.trim(),reps:$("iR").value.trim()||"12",sets:+$("iS").value||2,s:$("iX").value.split("\n").map(x=>x.trim()).filter(Boolean),m:$("iM").value.trim(),e:f.e||old.e||[],f1:f.f1,f2:f.f2||f.f1,fonte:/instagram/.test($("iL").value)?"Da Instagram":/tiktok/.test($("iL").value)?"Da TikTok":/youtu/.test($("iL").value)?"Da YouTube":"Importato"};
+  if(f.vidFile){if(await vSalva("v_"+e.id,f.vidFile)){e.vid="v_"+e.id;e.t0=0;e.t1=0}}else if(old.vid){e.vid=old.vid;e.t0=old.t0;e.t1=old.t1}
   D.importati=(D.importati||[]).filter(x=>x.id!==e.id).concat([e]);save();regImp();vai("impScheda",e.id)}};
 /* link condiviso verso l'app: ?importa=https://... apre il modulo già pronto */
 setTimeout(()=>{try{const q=new URLSearchParams(location.search).get("importa");if(q){history.replaceState(null,"",location.pathname);vai("impNuovo",q)}}catch(e){}},300);
@@ -1612,13 +1624,15 @@ VIEWS.manuale=()=>{
  head("Schede esercizi");if(mVer==="b")mVer="h";const casa=mVer==="h",q0=mQ.toLowerCase(),af=casa&&mAtt?ATTREZZI_F.find(x=>x[0]===mAtt):null;
  const L=MAN.map(e=>({id:e.id,n:e.n,cap:e.cap,man:1,m:e.c.m.concat(e.b.m).join(" "),att:casa?attTutti(e.id):""}));
  if(casa)CASA.forEach(e=>{if(af||mQ||!inVersioni(e.id))L.push({id:e.id,n:e.n,cap:e.cap,m:e.m.join(" "),att:e.att,prog:e.prog,k:e})});
- const lista=L.filter(e=>(!mCap||e.cap===mCap)&&(!af||af[1].test(e.att))&&(!mQ||(e.n+" "+e.m+" "+e.att).toLowerCase().includes(q0))),caps=casa?CAPI.concat(["Cardio","Allungamento e recupero"]):CAPI;
+ IMP().forEach(e=>L.push({id:e.id,n:e.n,cap:CAPI.includes(e.g)?e.g:e.g==="Stretching"&&casa?"Allungamento e recupero":"Dai social",social:1,m:(e.m||"")+" social importato "+(e.g||""),att:"",k:e}));
+ const lista=L.filter(e=>(!mCap||e.cap===mCap||(mCap==="Dai social"&&e.social))&&(!af||!e.social)&&(!af||af[1].test(e.att))&&(!mQ||(e.n+" "+e.m+" "+e.att).toLowerCase().includes(q0))),caps=(casa?CAPI.concat(["Cardio","Allungamento e recupero"]):CAPI).concat(IMP().length?["Dai social"]:[]);
  app.innerHTML=`<div class="seg" role="tablist"><button data-mver="h" class="${casa?"on":""}">A casa</button><button data-mver="c" class="${casa?"":"on"}">Palestra</button></div>
  <input type="search" id="mQ" placeholder="Cerca esercizio, muscolo o attrezzo" value="${esc(mQ)}" aria-label="Cerca" style="margin-top:12px">
  <div class="chips scroll" style="margin-top:10px"><button class="chip ${!mCap?"on":""}" data-mcap="">Tutti</button>${caps.map(c=>`<button class="chip ${mCap===c?"on":""}" data-mcap="${c}">${c}</button>`).join("")}</div>
  ${casa?`<label style="margin-top:10px">Con quale attrezzo</label><select id="mAttr"><option value="">Tutti i miei attrezzi</option>${ATTREZZI_F.map(x=>`<option ${mAtt===x[0]?"selected":""}>${x[0]}</option>`).join("")}</select>`:""}
  <p class="muted" style="margin:10px 2px">${lista.length} esercizi${casa?" · ognuno con le versioni per i tuoi attrezzi":""}</p>
  <div class="mgrid">${lista.map(e=>{if(e.man){const v=casa?versioniCasa(e.id):null,k=v&&af?Math.max(0,v.findIndex(x=>af[1].test(x.att))):0;return`<button class="mcard" data-m="${e.id}" data-mv="${mVer}" data-mk="${k}"><div class="th">${v?(k?v[k].casa?miniCasa(v[k].casa):versione(e.id,"b").mini:versione(e.id,"h").mini):versione(e.id,"c").mini}</div><b>${esc(e.n)}</b><span>${v?(v.length>1?`<b style="display:inline;font-size:12px;padding:0;color:var(--teal)">${v.length} versioni</b> · `:"")+esc(v.map(x=>x.nome).join(", ")):esc(e.cap)}</span></button>`}
+  if(e.social)return`<button class="mcard" data-impm="${e.id}"><div class="th"><img src="${impFoto(e.k,1)}" alt="" loading="lazy" style="object-fit:contain;background:#fff"></div><b>${esc(e.n)}</b><span><b style="display:inline;font-size:12px;padding:0;color:var(--coral)">${e.k.vid?"▶︎ video · ":""}dai social</b></span></button>`;
   return`<button class="mcard" data-casa="${e.id}"><div class="th">${miniCasa(e.k)}</div><b>${esc(e.n)}</b><span>${esc(e.att)}${e.prog?" · timer guidato":""}</span></button>`}).join("")||`<p class="muted">Nessun esercizio trovato.</p>`}</div>`;
  const q=$("mQ");q.oninput=()=>{mQ=q.value;const p=q.selectionStart;VIEWS.manuale();const n=$("mQ");n.focus();try{n.setSelectionRange(p,p)}catch(e){}};
  if($("mAttr"))$("mAttr").onchange=()=>{mAtt=$("mAttr").value;VIEWS.manuale()};
@@ -2032,11 +2046,12 @@ document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g
  const mv=e.target.closest("[data-mov]");if(mv){const ps=e.target.closest("[data-pos]");const p=ps?ps.dataset.pos:"play";
   if(p==="play"){mv.classList.toggle("play");mv.classList.remove("end")}else{mv.classList.remove("play");mv.classList.toggle("end",p==="2")}
   mv.querySelectorAll("[data-pos]").forEach(b=>b.classList.toggle("on",b.dataset.pos===(mv.classList.contains("play")?"play":mv.classList.contains("end")?"2":"1")));return}
+ const im=e.target.closest("[data-impm]");if(im){vai("impScheda",im.dataset.impm);return}
  const kc=e.target.closest("[data-casa]");if(kc){vai("casaScheda",kc.dataset.casa);return}
  const mc=e.target.closest("[data-m]");if(mc){vai("mscheda",mc.dataset.m,mc.dataset.mv,mc.dataset.mk);return}
  const vk=e.target.closest("[data-vk]");if(vk){render("mscheda",mCur,"h",+vk.dataset.vk);return}
  const ca=e.target.closest("[data-mcap]");if(ca){mCap=ca.dataset.mcap;VIEWS.manuale();return}
- const ve=e.target.closest("[data-mver]");if(ve){mVer=ve.dataset.mver;if(mVer==="c"&&!CAPI.includes(mCap))mCap="";VIEWS.manuale();return}
+ const ve=e.target.closest("[data-mver]");if(ve){mVer=ve.dataset.mver;if(mVer==="c"&&!CAPI.includes(mCap)&&mCap!=="Dai social")mCap="";VIEWS.manuale();return}
  const sv=e.target.closest("[data-sver]");if(sv){mVer=sv.dataset.sver;render("mscheda",mCur,mVer);scrollTo(0,0);return}
  const sp=e.target.closest("[data-speak]");if(sp)parla(sp.dataset.speak)});
 render(location.hash.slice(1)&&VIEWS[location.hash.slice(1)]&&!["player","guidaCollo","scheda","seduta","mscheda","guidaCav","reel","guida","impScheda","impNuovo"].includes(location.hash.slice(1))?location.hash.slice(1):"home");
