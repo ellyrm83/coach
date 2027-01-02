@@ -57,11 +57,34 @@ const AMICHE = ["https://bullet-journal.e-piersantelli.workers.dev", "https://el
 /* ---- importa un esercizio da un link o da fotogrammi, con l'intelligenza artificiale di Cloudflare (piano gratuito) ---- */
 const ZONE = ["Gambe","Glutei","Petto","Dorso","Spalle","Braccia","Addome e fianchi","Collo","Circolazione","Stretching"];
 const meta = (html, k) => { const m = html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${k}["'][^>]*content=["']([^"']*)["']`, "i")) || html.match(new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]*(?:property|name)=["']${k}["']`, "i")); return m ? m[1].replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&#x27;/g, "'") : "" };
+/* Instagram non mostra i reel ai programmi: si legge la pagina "incorpora" del post, che è pubblica */
+const pulisciHtml = t => String(t || "").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#039;|&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#(\d+);/g, (m, n) => String.fromCodePoint(+n)).replace(/[ \t]+/g, " ").trim();
+async function leggiInstagram(link) {
+  const out = { titolo: "", testo: "", immagine: "", pulito: "" };
+  const m = link.match(/instagram\.com\/(?:[^\/?#]+\/)?(reels?|p|tv)\/([A-Za-z0-9_-]+)/); if (!m) return out;
+  const tipo = m[1] === "reels" ? "reel" : m[1], id = m[2]; out.pulito = "https://www.instagram.com/" + tipo + "/" + id + "/";
+  const UA = [{ "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1", "Accept-Language": "it-IT,it;q=0.9" },
+              { "User-Agent": "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)", "Accept-Language": "it-IT,it;q=0.9" }];
+  for (const h of UA) {
+    try { const html = await (await fetch("https://www.instagram.com/" + tipo + "/" + id + "/embed/captioned/", { headers: h })).text();
+      const cap = html.match(/<div class="Caption">([\s\S]*?)<div class="CaptionComments/) || html.match(/<div class="Caption">([\s\S]*?)<\/div>/);
+      if (cap) out.testo = pulisciHtml(cap[1]).slice(0, 1500);
+      if (!out.testo) { const j = html.match(/"text\\?"\s*:\s*\\?"((?:[^"\\]|\\.){10,1500}?)\\?"/); if (j) try { out.testo = JSON.parse('"' + j[1].replace(/\\\\/g, "\\") + '"') } catch (e) {} }
+      const im = html.match(/class="EmbeddedMediaImage"[^>]*src="([^"]+)"/) || html.match(/<img[^>]+src="([^"]+)"[^>]*class="EmbeddedMediaImage"/) || html.match(/\\?"display_url\\?"\s*:\s*\\?"([^"\\]+(?:\\\/[^"\\]*)*)/);
+      if (im) out.immagine = im[1].replace(/\\\//g, "/").replace(/&amp;/g, "&");
+      if (out.testo || out.immagine) break } catch (e) {}
+  }
+  if (!out.testo && !out.immagine) { try { const html = await (await fetch(out.pulito, { headers: UA[1] })).text();
+    out.titolo = meta(html, "og:title"); out.testo = [meta(html, "og:title"), meta(html, "og:description")].filter(Boolean).join("\n"); out.immagine = meta(html, "og:image") } catch (e) {} }
+  out.titolo = out.titolo || (out.testo || "").split("\n")[0].slice(0, 80);
+  return out;
+}
 async function leggiLink(link) {
   const out = { titolo: "", testo: "", immagine: "" };
   try {
     if (/tiktok\.com/.test(link)) { const j = await (await fetch("https://www.tiktok.com/oembed?url=" + encodeURIComponent(link))).json(); out.titolo = j.title || ""; out.testo = (j.title || "") + " " + (j.author_name || ""); out.immagine = j.thumbnail_url || "" }
     else if (/youtu\.?be/.test(link)) { const j = await (await fetch("https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent(link))).json(); out.titolo = j.title || ""; out.testo = j.title || ""; out.immagine = j.thumbnail_url || "" }
+    if (/instagram\.com/.test(link)) { const ig = await leggiInstagram(link); if (ig.testo || ig.immagine) return ig; link = ig.pulito || link }
     if (!out.testo) { const h = await (await fetch(link, { headers: { "User-Agent": "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)", "Accept-Language": "it-IT,it;q=0.9" } })).text();
       out.titolo = out.titolo || meta(h, "og:title"); out.testo = [meta(h, "og:title"), meta(h, "og:description"), meta(h, "description")].filter(Boolean).join("\n"); out.immagine = out.immagine || meta(h, "og:image") }
   } catch (e) {}
