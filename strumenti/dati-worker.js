@@ -97,10 +97,10 @@ async function chiediAI(env, prompt, dataUrl, maxTok = 900) {
   const sys = "Sei una istruttrice di fitness italiana. Rispondi solo con un oggetto JSON valido, senza altro testo.";
   const errori = [];
   if (dataUrl) {
-    try { const r = await env.AI.run("@cf/meta/llama-4-scout-17b-16e-instruct", { messages: [{ role: "system", content: sys }, { role: "user", content: [{ type: "text", text: prompt }, { type: "image_url", image_url: { url: dataUrl } }] }], max_tokens: 900 }); const j = primoJSON(testoRisposta(r)); if (j) return j } catch (e) { errori.push("scout: " + e.message) }
+    try { const r = await env.AI.run("@cf/meta/llama-4-scout-17b-16e-instruct", { messages: [{ role: "system", content: sys }, { role: "user", content: [{ type: "text", text: prompt }, { type: "image_url", image_url: { url: dataUrl } }] }], max_tokens: maxTok }); const j = primoJSON(testoRisposta(r)); if (j) return j } catch (e) { errori.push("scout: " + e.message) }
     try { const bytes = [...Uint8Array.from(atob(dataUrl.split(",")[1]), c => c.charCodeAt(0))];
       if (!(await env.DATI.get("ai:licenza"))) { try { await env.AI.run("@cf/meta/llama-3.2-11b-vision-instruct", { prompt: "agree" }) } catch (e) {} await env.DATI.put("ai:licenza", "1") }
-      const r = await env.AI.run("@cf/meta/llama-3.2-11b-vision-instruct", { messages: [{ role: "system", content: sys }, { role: "user", content: prompt }], image: bytes, max_tokens: 900 }); const j = primoJSON(testoRisposta(r)); if (j) return j } catch (e) { errori.push("vision: " + e.message) }
+      const r = await env.AI.run("@cf/meta/llama-3.2-11b-vision-instruct", { messages: [{ role: "system", content: sys }, { role: "user", content: prompt }], image: bytes, max_tokens: maxTok }); const j = primoJSON(testoRisposta(r)); if (j) return j } catch (e) { errori.push("vision: " + e.message) }
   }
   try { const r = await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast", { messages: [{ role: "system", content: sys }, { role: "user", content: prompt }], max_tokens: maxTok }); const j = primoJSON(testoRisposta(r)); if (j) return j } catch (e) { errori.push("testo: " + e.message) }
   throw new Error(errori.join(" | ") || "nessuna risposta");
@@ -272,17 +272,21 @@ Rispondi solo con questo JSON: {"titolo":"Seduta di cura: ...","nota":"una frase
       let img = b.img || "", miniatura = "";
       if (!img && info.immagine) { try { const r = await fetch(info.immagine); if (r.ok) { const t = r.headers.get("content-type") || "image/jpeg"; miniatura = "data:" + t + ";base64," + b64buf(await r.arrayBuffer()); img = miniatura } } catch (e) {} }
       if (!img && !info.testo && !b.testo) return json({ errore: "Non riesco a leggere questo link. Prova a scegliere il video dal rullino." }, 422);
-      const prompt = `Da questo contenuto social di allenamento ricava UN solo esercizio (il principale).
+      const prompt = `Da questo contenuto social di allenamento ricava TUTTI gli esercizi diversi che si vedono, nell'ordine in cui compaiono: può essere un solo esercizio oppure una routine di più esercizi (per esempio diversi tipi di addominali uno dopo l'altro). Non unire esercizi diversi e non ripetere lo stesso esercizio.
 Testo del post: """${(info.testo || "") + "\n" + (b.testo || "")}""".
 ${b.img ? `L'immagine è una griglia di ${b.n || 9} fotogrammi del video, numerati da 1 a ${b.n || 9} in ordine di tempo.` : img ? "L'immagine è la copertina del video." : "Non c'è immagine."}
 Rispondi SOLO con questo JSON, in italiano semplice:
-{"n":"nome breve dell'esercizio","g":"una tra: ${ZONE.join(", ")}","reps":"ripetizioni (es. \"12\") oppure secondi (es. \"30 s\")","sets":2,"s":["3-6 passi brevi e chiari su come farlo"],"m":"muscoli che lavorano","e":["2-3 errori da evitare"],"inizio":numero del fotogramma con la posizione iniziale (0 se non ci sono fotogrammi),"fine":numero del fotogramma con la posizione finale (0 se non ci sono fotogrammi)}`;
+{"titolo":"nome breve della routine (o dell'esercizio se è uno solo)","esercizi":[{"n":"nome breve dell'esercizio","g":"una tra: ${ZONE.join(", ")}","reps":"ripetizioni (es. \"12\") oppure secondi (es. \"30 s\")","sets":2,"s":["3-6 passi brevi e chiari su come farlo"],"m":"muscoli che lavorano","e":["2-3 errori da evitare"],"inizio":numero del fotogramma con la posizione iniziale di QUESTO esercizio (0 se non ci sono fotogrammi),"fine":numero del fotogramma con la posizione finale di QUESTO esercizio (0 se non ci sono fotogrammi)}]}`;
       try {
-        const es = await chiediAI(env, prompt, img);
-        if (!ZONE.includes(es.g)) es.g = "Gambe";
-        es.s = Array.isArray(es.s) ? es.s.map(String).slice(0, 8) : []; es.e = Array.isArray(es.e) ? es.e.map(String).slice(0, 4) : [];
-        es.sets = Math.min(4, Math.max(1, parseInt(es.sets) || 2)); es.reps = String(es.reps || "12");
-        return json({ ok: true, es, miniatura, titolo: info.titolo });
+        const r = await chiediAI(env, prompt, img, 2500);
+        const grezzi = Array.isArray(r.esercizi) && r.esercizi.length ? r.esercizi : Array.isArray(r) ? r : [r];
+        const lista = grezzi.filter(x => x && x.n).slice(0, 12).map(es => {
+          if (!ZONE.includes(es.g)) es.g = "Gambe";
+          es.n = String(es.n).slice(0, 60); es.m = String(es.m || "");
+          es.s = Array.isArray(es.s) ? es.s.map(String).slice(0, 8) : []; es.e = Array.isArray(es.e) ? es.e.map(String).slice(0, 4) : [];
+          es.sets = Math.min(4, Math.max(1, parseInt(es.sets) || 2)); es.reps = String(es.reps || "12"); return es });
+        if (!lista.length) return json({ errore: "Non ho riconosciuto esercizi in questo video" }, 422);
+        return json({ ok: true, es: lista[0], lista, routine: String(r.titolo || info.titolo || "").slice(0, 60), miniatura, titolo: info.titolo });
       } catch (e) { return json({ errore: "L'intelligenza artificiale non ha risposto: " + e.message }, 502) }
     }
     // Bullet Journal → qui: POST /turni {giorni:{"AAAA-MM-GG":{k,s,e,l}}}; il Coach li legge con GET /turni
